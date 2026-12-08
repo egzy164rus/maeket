@@ -42,8 +42,8 @@
       <button id="btn-layout-mode" class="pill-btn">Планировка</button>
       <button id="btn-go-cashier" class="pill-btn amber">Касса <span id="badge-queue-count">0</span></button>
       <button id="btn-end-shift" class="pill-btn danger" style="display:none;">Смена</button>
-      <button id="btn-open-tutorial" class="pill-btn" title="Обучение">❓</button>
-      <button id="btn-open-settings" class="pill-btn" title="Настройки">⚙️</button>
+      <button id="btn-open-tutorial" class="pill-btn" title="Обучение" aria-label="Обучение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
+      <button id="btn-open-settings" class="pill-btn" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
 
     <!-- Top Right: Money, Reputation, Day/Time, FPS -->
@@ -60,7 +60,7 @@
         <span class="lbl" id="hud-day-lbl">ДЕНЬ 1</span>
         <span class="val clock" id="hud-clock">08:00</span>
       </div>
-      <div class="stat-chip" style="padding:6px 9px;" title="FPS">
+      <div class="stat-chip" style="display:none;" title="FPS">
         <span class="lbl">FPS</span>
         <span class="val" id="hud-fps" style="font-size:13px;color:#cbd5e1;">60</span>
       </div>

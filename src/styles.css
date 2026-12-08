@@ -126,13 +126,13 @@ button, input { font-family: inherit; }
 
 #hud-topbar {
   position: absolute;
-  top: 14px;
-  left: 16px;
-  right: 16px;
+  top: 10px;
+  left: 12px;
+  right: 12px;
   z-index: 12;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
 }
 
@@ -149,12 +149,12 @@ button, input { font-family: inherit; }
 }
 
 #minimap-box {
-  width: 84px;
-  height: 64px;
+  width: 64px;
+  height: 48px;
   flex: 0 0 auto;
   background: var(--panel-strong);
   border: 1px solid var(--line-strong);
-  border-radius: 16px;
+  border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--shadow);
 }
@@ -164,16 +164,16 @@ button, input { font-family: inherit; }
 #quest-card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 8px 12px;
-  max-width: 220px;
+  border-radius: 12px;
+  padding: 6px 10px;
+  max-width: 190px;
   backdrop-filter: blur(16px);
   box-shadow: var(--shadow);
 }
 
 #quest-card h4 {
-  margin: 0 0 2px;
-  font-size: 10px;
+  margin: 0 0 1px;
+  font-size: 9px;
   font-weight: 600;
   color: var(--gold);
   letter-spacing: 0.14em;
@@ -182,7 +182,7 @@ button, input { font-family: inherit; }
 
 .quest-item {
   color: var(--text);
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 600;
   line-height: 1.25;
 }
@@ -190,11 +190,11 @@ button, input { font-family: inherit; }
 .quest-item.done { color: var(--mint); }
 
 #objective-hint {
-  margin-top: 3px;
+  margin-top: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 #hud-top-center {
@@ -202,41 +202,47 @@ button, input { font-family: inherit; }
   transform: none;
   display: flex;
   flex: 1 1 auto;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 4px;
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 6px;
+  padding: 4px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 14px;
   backdrop-filter: blur(18px);
   box-shadow: var(--shadow);
+  overflow-x: auto;
+  touch-action: pan-x;
+  scrollbar-width: none;
 }
+#hud-top-center::-webkit-scrollbar { display: none; }
 
 .pill-btn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  border-radius: 14px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12.5px;
   letter-spacing: 0.01em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
   box-shadow: none;
+  flex: 0 0 auto;
   transition: background 0.15s, transform 0.12s, color 0.15s;
 }
 
 .pill-btn:hover { background: rgba(246, 241, 232, 0.08); }
 .pill-btn:active { transform: scale(0.97); }
+.pill-btn svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
 .pill-btn.primary,
 .pill-btn.success,
@@ -255,21 +261,21 @@ button, input { font-family: inherit; }
 }
 
 #hud-top-center .pill-btn {
-  padding: 0 12px;
-  font-size: 13px;
+  padding: 0 10px;
+  font-size: 12.5px;
 }
 
 #hud-top-right {
   position: static;
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
   transform: none;
   flex: 0 0 auto;
-  padding: 6px;
+  padding: 4px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 14px;
   backdrop-filter: blur(18px);
   box-shadow: var(--shadow);
 }
@@ -277,19 +283,19 @@ button, input { font-family: inherit; }
 .stat-chip {
   background: transparent;
   border: 0;
-  border-radius: 12px;
-  padding: 0 8px;
-  min-height: 44px;
+  border-radius: 9px;
+  padding: 0 7px;
+  min-height: 36px;
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .stat-chip .lbl { display: none; }
 
 .stat-chip .val {
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -302,9 +308,9 @@ button, input { font-family: inherit; }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
   border-radius: 50%;
   background: transparent;
   border: 1.5px solid rgba(246, 241, 232, 0.85);
@@ -314,20 +320,20 @@ button, input { font-family: inherit; }
 #reticle::after {
   content: "";
   position: absolute;
-  left: 4px;
-  top: 4px;
-  width: 4px;
-  height: 4px;
+  left: 3px;
+  top: 3px;
+  width: 3px;
+  height: 3px;
   border-radius: 50%;
   background: var(--gold);
 }
 
 #joystick-zone {
   position: absolute;
-  left: 22px;
-  bottom: 22px;
-  width: 128px;
-  height: 128px;
+  left: 18px;
+  bottom: 18px;
+  width: 106px;
+  height: 106px;
   border-radius: 50%;
   background: rgba(18, 16, 14, 0.42);
   border: 1px solid var(--line-strong);
@@ -342,8 +348,8 @@ button, input { font-family: inherit; }
 }
 
 #joystick-knob {
-  width: 54px;
-  height: 54px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fffaf2, #e7d7bf);
   border: 0;
@@ -353,35 +359,35 @@ button, input { font-family: inherit; }
 
 #camera-look-zone {
   position: fixed;
-  top: 88px;
+  top: 62px;
   right: 0;
   width: 56vw;
-  height: calc(100vh - 88px);
+  height: calc(100vh - 62px);
   z-index: 4;
   pointer-events: auto;
 }
 
 #context-actions {
   position: absolute;
-  right: 18px;
-  bottom: 18px;
+  right: 14px;
+  bottom: 14px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
   transform: scale(var(--ui-scale));
   transform-origin: bottom right;
 }
 
 .ctx-btn {
-  min-height: 56px;
-  min-width: 210px;
-  padding: 0 18px;
-  border-radius: 18px;
+  min-height: 46px;
+  min-width: 176px;
+  padding: 0 15px;
+  border-radius: 14px;
   border: 1px solid var(--line-strong);
   background: var(--panel-strong);
   color: var(--text);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 650;
   display: flex;
   align-items: center;
@@ -444,7 +450,7 @@ button, input { font-family: inherit; }
 
 #toast-container {
   position: fixed;
-  top: 92px;
+  top: 64px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 80;
@@ -1028,10 +1034,10 @@ body.layout-on #camera-look-zone {
 
 #pc-money-display { color: var(--mint) !important; }
 
-@media (max-width: 980px) {
+@media (max-width: 1150px) {
   #quest-card { display: none; }
-  #hud-topbar { left: 10px; right: 10px; }
-  #camera-look-zone { top: 96px; height: calc(100vh - 96px); }
+  #hud-topbar { left: 8px; right: 8px; top: 8px; }
+  #camera-look-zone { top: 58px; height: calc(100vh - 58px); }
   .market-split { grid-template-columns: 1fr; }
 }
 

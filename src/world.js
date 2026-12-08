@@ -155,6 +155,60 @@ export class StoreWorld3D {
     return tex;
   }
 
+  makeScreenTexture() {
+    const key = 'pc-screen-v2';
+    if (this.labelTextureCache.has(key)) return this.labelTextureCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 304;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#12110f';
+    ctx.fillRect(0, 0, 512, 304);
+    ctx.fillStyle = '#1c1a17';
+    ctx.fillRect(0, 0, 512, 44);
+    ctx.fillStyle = '#e7c27a';
+    ctx.font = '600 22px system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MarketOS', 20, 23);
+    ctx.fillStyle = '#d7f08a';
+    ctx.beginPath();
+    ctx.arc(478, 22, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b7ad9f';
+    ctx.font = '500 15px system-ui, sans-serif';
+    ctx.fillText(this.state.lang === 'en' ? 'Orders' : 'Закупки', 20, 76);
+    ctx.fillText(this.state.lang === 'en' ? 'Prices' : 'Цены', 140, 76);
+    ctx.fillText(this.state.lang === 'en' ? 'Staff' : 'Персонал', 240, 76);
+    ctx.strokeStyle = 'rgba(231,194,122,0.5)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 58, 100, 32);
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = '#221f1b';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(20 + i * 160, 112, 144, 84, 10);
+      else ctx.rect(20 + i * 160, 112, 144, 84);
+      ctx.fill();
+      ctx.fillStyle = '#b7ad9f';
+      ctx.fillRect(34 + i * 160, 128, 88, 8);
+      ctx.fillStyle = '#d7f08a';
+      ctx.fillRect(34 + i * 160, 148, 52 + i * 18, 8);
+      ctx.fillStyle = 'rgba(231,194,122,0.55)';
+      ctx.fillRect(34 + i * 160, 170, 70, 8);
+    }
+    ctx.strokeStyle = 'rgba(215,240,138,0.6)';
+    ctx.beginPath();
+    ctx.moveTo(24, 268);
+    for (let x = 24; x <= 488; x += 22) {
+      ctx.lineTo(x, 250 - Math.abs(Math.sin(x * 0.09)) * 34);
+    }
+    ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    this.labelTextureCache.set(key, tex);
+    return tex;
+  }
+
   setTarget(x, z, visible) {
     this.targetRing.visible = !!visible;
     if (visible) this.targetRing.position.set(x, 0.045, z);
@@ -377,24 +431,54 @@ export class StoreWorld3D {
     this.pcDeskPos = new THREE.Vector3(bounds.halfX - 1.4, 0, backZ + 1.0);
     const deskGroup = new THREE.Group();
     deskGroup.position.copy(this.pcDeskPos);
-    const deskTop = new THREE.Mesh(
-      new THREE.BoxGeometry(1.5, 0.8, 0.8),
-      new THREE.MeshLambertMaterial({ color: 0x78350f })
+
+    const woodMat = new THREE.MeshLambertMaterial({ color: 0x6b4226 });
+    const darkMat = new THREE.MeshLambertMaterial({ color: 0x1c1a17 });
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.07, 0.8), woodMat);
+    deskTop.position.y = 0.78;
+    const legGeo = new THREE.BoxGeometry(0.07, 0.78, 0.07);
+    for (const [lx, lz] of [[-0.78, -0.32], [0.78, -0.32], [-0.78, 0.32], [0.78, 0.32]]) {
+      const leg = new THREE.Mesh(legGeo, darkMat);
+      leg.position.set(lx, 0.39, lz);
+      deskGroup.add(leg);
+    }
+    const backPanel = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.4, 0.04), woodMat);
+    backPanel.position.set(0, 0.5, -0.36);
+
+    // Monitor: dark bezel + glowing screen facing the player (into the store)
+    const screenTex = this.makeScreenTexture();
+    const monitor = new THREE.Group();
+    monitor.position.set(0, 0.815, -0.2);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.56, 0.05), darkMat);
+    bezel.position.y = 0.62;
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.78, 0.46),
+      new THREE.MeshBasicMaterial({ map: screenTex })
     );
-    deskTop.position.y = 0.4;
-    const monitor = new THREE.Mesh(
-      new THREE.BoxGeometry(0.7, 0.48, 0.08),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    screen.position.set(0, 0.62, 0.028);
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), darkMat);
+    stand.position.y = 0.17;
+    const standBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.24), darkMat);
+    standBase.position.y = 0.012;
+    monitor.add(bezel, screen, stand, standBase);
+    monitor.rotation.x = -0.05;
+    this.pcScreenMat = screen.material;
+
+    // Keyboard + mouse + PC tower
+    const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.2), darkMat);
+    keyboard.position.set(0, 0.83, 0.16);
+    const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), darkMat);
+    mouse.scale.set(1, 0.62, 1.3);
+    mouse.position.set(0.42, 0.83, 0.16);
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.5, 0.48), darkMat);
+    tower.position.set(0.64, 0.25, 0.08);
+    const towerLed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.03, 0.03, 0.012),
+      new THREE.MeshBasicMaterial({ color: 0xd7f08a })
     );
-    monitor.position.set(0, 1.08, -0.1);
-    const pcLabel = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: this.makeBadgeTexture('💻 MarketOS PC', 'Закупки / Цены', '#0f172a', '#38bdf8')
-      })
-    );
-    pcLabel.scale.set(1.4, 0.55, 1);
-    pcLabel.position.set(0, 1.65, 0);
-    deskGroup.add(deskTop, monitor, pcLabel);
+    towerLed.position.set(0.64, 0.42, 0.33);
+
+    deskGroup.add(deskTop, backPanel, monitor, keyboard, mouse, tower, towerLed);
     this.envGroup.add(deskGroup);
 
     // 5. Outdoor Dumpster (for empty boxes & trash) + Cart Corral in parking lot
@@ -613,17 +697,23 @@ export class StoreWorld3D {
     for (const m of this.state.messes) {
       const g = new THREE.Group();
       if (m.kind === 'trash') {
-        const bag = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.34, 0),
-          new THREE.MeshLambertMaterial({ color: 0x3f3f46 })
+        const carton = new THREE.Mesh(
+          new THREE.BoxGeometry(0.44, 0.34, 0.44),
+          new THREE.MeshLambertMaterial({ color: 0xc69760 })
         );
-        bag.position.y = 0.25;
+        carton.position.y = 0.17;
+        carton.rotation.y = 0.35;
         const can = new THREE.Mesh(
-          new THREE.BoxGeometry(0.22, 0.14, 0.22),
-          new THREE.MeshLambertMaterial({ color: 0xef4444 })
+          new THREE.CylinderGeometry(0.07, 0.07, 0.16, 8),
+          new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
         );
-        can.position.set(0.28, 0.09, 0.12);
-        g.add(bag, can);
+        can.position.set(0.32, 0.08, 0.1);
+        const crumpled = new THREE.Mesh(
+          new THREE.SphereGeometry(0.09, 7, 6),
+          new THREE.MeshLambertMaterial({ color: 0xe7e5e4 })
+        );
+        crumpled.position.set(-0.3, 0.07, -0.06);
+        g.add(carton, can, crumpled);
       } else if (m.kind === 'dirt') {
         const puddle = new THREE.Mesh(
           new THREE.CircleGeometry(0.68, 12),
@@ -969,6 +1059,10 @@ export class StoreWorld3D {
     if (this.targetRing.visible) {
       const s = 1 + Math.sin(performance.now() * 0.008) * 0.08;
       this.targetRing.scale.set(s, s, s);
+    }
+    if (this.pcScreenMat) {
+      const p = 1 + Math.sin(performance.now() * 0.0016) * 0.08;
+      this.pcScreenMat.color.setScalar(p);
     }
     this.playerMarker.visible = this.layoutMode || this.state.settings.cameraMode === 'iso';
     this.playerMarker.position.x = this.playerPos.x;
