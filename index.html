@@ -211,11 +211,15 @@
 
   <!-- END OF DAY REPORT MODAL -->
   <div id="eod-modal" class="modal-backdrop">
-    <div class="modal-window" style="max-width:540px;height:auto;max-height:90vh;">
+    <div class="modal-window eod-window">
       <div class="modal-header">
-        <div style="font-weight:900;font-size:17px;color:#fbbf24;" id="lbl-eod-title">Отчёт по итогам смены</div>
+        <div id="lbl-eod-title">Отчёт смены</div>
+        <button id="btn-close-eod" class="pill-btn" type="button">Закрыть</button>
       </div>
       <div class="modal-body" id="eod-body"></div>
+      <div class="modal-footer">
+        <button id="btn-eod-next" class="pill-btn success" type="button">Новый день</button>
+      </div>
     </div>
   </div>
 

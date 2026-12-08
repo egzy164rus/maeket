@@ -225,7 +225,7 @@ button, input { font-family: inherit; }
   min-height: 30px;
 }
 
-.stat-chip .lbl { display: none; }
+.stat-chip .lbl { display: none !important; }
 
 .stat-chip .val {
   font-size: 14px;
@@ -1140,9 +1140,32 @@ body.layout-on #hud-dock { display: none; }
 
 .modal-body {
   flex: 1;
+  min-height: 0;
   padding: 12px 14px 16px;
   overflow-y: auto;
   touch-action: pan-y;
+}
+
+.eod-window {
+  width: min(480px, 94vw);
+  height: min(420px, 84vh);
+  max-height: 84vh;
+}
+
+.modal-footer {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(246, 236, 220, 0.08);
+}
+
+.modal-footer .pill-btn {
+  flex: 1;
+  min-height: 44px;
+  background: var(--text);
+  color: #16130f;
+  border: 0;
 }
 
 .catalog-grid {
@@ -1260,7 +1283,7 @@ body.layout-on #camera-look-zone {
   #minimap-box { width: 68px; height: 52px; border-radius: 12px; }
   #hud-top-center { min-height: 36px; padding: 3px 4px; border-radius: 12px; }
   .stat-chip { padding: 0 7px; min-height: 28px; gap: 5px; }
-  .stat-chip .lbl { font-size: 8px; }
+  .stat-chip .lbl { display: none !important; }
   .stat-chip .val { font-size: 12.5px; }
   .icon-btn { width: 34px; height: 34px; border-radius: 11px; }
   .icon-btn svg { width: 15px; height: 15px; }

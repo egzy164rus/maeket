@@ -9,7 +9,7 @@ export class StoreWorld3D {
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: window.devicePixelRatio < 2,
+      antialias: true,
       powerPreference: 'high-performance'
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -695,10 +695,12 @@ export class StoreWorld3D {
       g.add(back, sideL, sideR, plinth);
 
       for (let tier = 0; tier < 4; tier++) {
-        const plank = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.05, 0.74), plankMat);
-        plank.position.set(0, 0.25 + tier * 0.44, 0);
-        if (isBroken && tier === 2) plank.rotation.z = -0.16;
-        g.add(plank);
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.07, 0.7), plankMat);
+        plank.position.set(0, 0.28 + tier * 0.42, 0);
+        if (isBroken && tier === 2) plank.rotation.z = -0.12;
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.03, 0.02), frameMat);
+        lip.position.set(0, 0.32 + tier * 0.42, 0.35);
+        g.add(plank, lip);
       }
     } else if (fix.type === 'fridge') {
       const shellMat = new THREE.MeshLambertMaterial({ color: isBroken ? 0xb7b9b3 : 0xd7d9d3 });
@@ -790,21 +792,20 @@ export class StoreWorld3D {
 
       g.add(kick, topPlate, beltRail, belt, scannerBase, scannerGlass, posStand, posHead, posScreen, terminal, drawer, drawerHandle);
     } else if (fix.type === 'rack') {
-      const woodMat = new THREE.MeshLambertMaterial({ color: isBroken ? 0x6b5a4a : 0x8a6647 });
-      const beamMat = new THREE.MeshLambertMaterial({ color: 0x3d3229 });
-      const backPanel = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.9, 0.05), new THREE.MeshLambertMaterial({ color: 0x6f5237 }));
-      backPanel.position.set(0, 0.97, -0.4);
-      g.add(backPanel);
-      const postGeo = new THREE.BoxGeometry(0.08, 1.95, 0.06);
-      [-0.87, 0.87].forEach((x) => {
-        const post = new THREE.Mesh(postGeo, beamMat);
-        post.position.set(x, 0.98, 0.38);
+      const metal = new THREE.MeshLambertMaterial({ color: isBroken ? 0x6a6258 : 0x3e3b36 });
+      const board = new THREE.MeshLambertMaterial({ color: isBroken ? 0x8a7b68 : 0xd7c7ae });
+      const postGeo = new THREE.BoxGeometry(0.06, 1.9, 0.06);
+      for (const [x, z] of [[-0.84, -0.3], [0.84, -0.3], [-0.84, 0.3], [0.84, 0.3]]) {
+        const post = new THREE.Mesh(postGeo, metal);
+        post.position.set(x, 0.95, z);
         g.add(post);
-      });
+      }
       for (let tier = 0; tier < 3; tier++) {
-        const beam = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.08, 0.82), woodMat);
-        beam.position.set(0, 0.18 + tier * 0.62, 0);
-        g.add(beam);
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.055, 0.66), board);
+        beam.position.set(0, 0.28 + tier * 0.58, 0);
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.035, 0.025), metal);
+        lip.position.set(0, 0.31 + tier * 0.58, 0.32);
+        g.add(beam, lip);
       }
     } else if (fix.type === 'trashbin') {
       const bin = new THREE.Mesh(
@@ -1196,16 +1197,25 @@ export class StoreWorld3D {
 
   movePlayer(moveX, moveZ, dt, speedBoost = 1.0) {
     if (this.layoutMode) return;
+    if (!this.walkVel) this.walkVel = new THREE.Vector3();
     const len = Math.hypot(moveX, moveZ);
-    if (len < 0.02) return;
-
-    const speed = 5.4 * speedBoost * Math.min(1, len);
-    const forward = new THREE.Vector3(-Math.sin(this.playerYaw), 0, -Math.cos(this.playerYaw));
-    const right = new THREE.Vector3(Math.cos(this.playerYaw), 0, -Math.sin(this.playerYaw));
+    const wish = new THREE.Vector3();
+    if (len > 0.04) {
+      const walk = 2.15 * speedBoost;
+      const forward = new THREE.Vector3(-Math.sin(this.playerYaw), 0, -Math.cos(this.playerYaw));
+      const right = new THREE.Vector3(Math.cos(this.playerYaw), 0, -Math.sin(this.playerYaw));
+      wish.addScaledVector(right, (moveX / len) * walk);
+      wish.addScaledVector(forward, (-moveZ / len) * walk);
+    }
+    const rate = wish.lengthSq() > 0.001 ? 5.2 : 8.5;
+    this.walkVel.lerp(wish, 1 - Math.exp(-rate * Math.min(dt, 0.05)));
+    if (this.walkVel.lengthSq() < 0.0008) {
+      this.walkVel.set(0, 0, 0);
+      return;
+    }
 
     const next = this.playerPos.clone();
-    next.addScaledVector(right, (moveX / Math.max(1, len)) * speed * dt);
-    next.addScaledVector(forward, (-moveZ / Math.max(1, len)) * speed * dt);
+    next.addScaledVector(this.walkVel, dt);
 
     // Clamp to playable Store + Parking area with doorway check
     const bounds = getStoreBounds(this.state.storeTier);

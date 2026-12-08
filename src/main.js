@@ -190,8 +190,10 @@ class Game {
     $('settings-body').addEventListener('input', (e) => this.onSettingsInput(e));
     $('settings-body').addEventListener('change', (e) => this.onSettingsInput(e));
     $('tutorial-body').addEventListener('click', (e) => this.onTutorialClick(e));
-    $('eod-body').addEventListener('click', (e) => {
-      if (e.target.closest('[data-act="next-day"]')) this.nextDay();
+    $('btn-close-eod').addEventListener('click', () => this.closeEod());
+    $('btn-eod-next').addEventListener('click', () => this.nextDay());
+    $('eod-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'eod-modal') this.closeEod();
     });
 
     this.canvas.addEventListener('pointerdown', (e) => this.onLayoutDown(e));
@@ -224,9 +226,7 @@ class Game {
 
     if (!this.world.layoutMode && !this.cashier.isOpen && !modal) {
       const mv = this.controls.getMove();
-      const joyMag = Math.hypot(this.controls.joyVec.x, this.controls.joyVec.y);
-      let boost =
-        joyMag > 0.88 || this.controls.isDown('ShiftLeft') || this.controls.isDown('ShiftRight') ? 1.7 : 1;
+      let boost = this.controls.isDown('ShiftLeft') || this.controls.isDown('ShiftRight') ? 1.28 : 1;
       if (Date.now() < this.speedBoostUntil) boost *= 1.3;
       this.world.movePlayer(mv.x, mv.z, dt, boost);
       this.resolveCollisions();
@@ -236,6 +236,7 @@ class Game {
       this.world.playerPitch = Math.max(-0.85, Math.min(0.55, this.world.playerPitch - look.y * sens));
     } else {
       this.controls.consumeLook();
+      if (this.world.walkVel) this.world.walkVel.set(0, 0, 0);
     }
 
     if (this.world.layoutMode) {
@@ -1151,7 +1152,10 @@ class Game {
       this.cashier.close();
       return;
     }
-    if ($('eod-modal').classList.contains('active')) return;
+    if ($('eod-modal').classList.contains('active')) {
+      this.closeEod();
+      return;
+    }
     if (this.adEl.classList.contains('active')) return;
     if ($('pc-modal').classList.contains('active')) {
       this.closePC();
@@ -1979,19 +1983,25 @@ class Game {
     const net = revenue + grants - stock - repairs - salaries - loans;
     const row = (label, value, color) =>
       `<div class="row-between" style="padding:6px 0;border-bottom:1px solid rgba(148,163,184,.15);"><span>${label}</span><strong style="color:${color || '#e2e8f0'}">${value}</strong></div>`;
+    $('btn-eod-next').textContent = this.t('nextDayBtn');
+    $('btn-close-eod').textContent = this.L('Закрыть', 'Close');
     $('eod-body').innerHTML = `
       <div class="mini-note">${this.t('day')} ${this.state.day} · ${this.L('касса', 'balance')} ${formatMoney(this.state.moneyCents)} · ★ ${Math.round(this.state.reputation)}</div>
-      ${row(this.t('eodRevenue'), formatMoney(revenue), '#4ade80')}
-      ${row(this.t('adBonusTitle'), formatMoney(grants), '#38bdf8')}
-      ${row(this.t('eodStockCost'), formatMoney(stock), '#fbbf24')}
-      ${row(this.t('eodRepairBonus'), formatMoney(repairs), '#fbbf24')}
-      ${row(this.t('eodSalaries'), formatMoney(salaries), '#f87171')}
-      ${row(this.t('eodLoanInterest'), formatMoney(loans), '#f87171')}
-      ${row(this.t('eodNetProfit'), formatMoney(net), net >= 0 ? '#4ade80' : '#f87171')}
+      ${row(this.t('eodRevenue'), formatMoney(revenue), '#d7f08a')}
+      ${row(this.t('adBonusTitle'), formatMoney(grants), '#e7c27a')}
+      ${row(this.t('eodStockCost'), formatMoney(stock), '#e7c27a')}
+      ${row(this.t('eodRepairBonus'), formatMoney(repairs), '#e7c27a')}
+      ${row(this.t('eodSalaries'), formatMoney(salaries), '#ff8f7a')}
+      ${row(this.t('eodLoanInterest'), formatMoney(loans), '#ff8f7a')}
+      ${row(this.t('eodNetProfit'), formatMoney(net), net >= 0 ? '#d7f08a' : '#ff8f7a')}
       ${row(this.t('eodServed'), String(s.servedCount || 0))}
       ${row(this.t('eodLeftAngry'), String(s.angryLeftCount || 0))}
-      ${row(this.t('eodExpired'), String(s.expiredCount || 0))}
-      <button class="pill-btn success" data-act="next-day" style="width:100%;margin-top:14px;">${this.t('nextDayBtn')}</button>`;
+      ${row(this.t('eodExpired'), String(s.expiredCount || 0))}`;
+  }
+
+  closeEod() {
+    $('eod-modal').classList.remove('active');
+    this._eodRunning = false;
   }
 
   nextDay() {

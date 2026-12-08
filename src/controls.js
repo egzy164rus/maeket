@@ -130,8 +130,10 @@ export class TouchControls {
     dx = (dx / len) * clamped;
     dy = (dy / len) * clamped;
     this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    this.joyVec.x = dx / max;
-    this.joyVec.y = dy / max;
+    const raw = clamped / max;
+    const eased = raw < 0.14 ? 0 : Math.pow((raw - 0.14) / 0.86, 1.7);
+    this.joyVec.x = (dx / len) * eased;
+    this.joyVec.y = (dy / len) * eased;
   }
 
   _updateGestures() {
