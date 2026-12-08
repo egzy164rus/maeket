@@ -1,0 +1,995 @@
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+:root {
+  --ui-scale: 1;
+  --bg-glass: rgba(15, 23, 42, 0.84);
+  --bg-panel: #0f172a;
+  --bg-card: #1e293b;
+  --border-subtle: rgba(148, 163, 184, 0.25);
+  --accent-blue: #38bdf8;
+  --accent-green: #22c55e;
+  --accent-amber: #f59e0b;
+  --accent-red: #ef4444;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #090d16;
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+#game-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 1;
+}
+
+/* Portrait Orientation Guard (Landscape Only per Section 1 & 11) */
+#portrait-guard {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+
+@media (orientation: portrait) and (max-width: 760px) {
+  #portrait-guard {
+    display: flex;
+  }
+}
+
+.rotate-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+  animation: tiltPhone 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes tiltPhone {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-90deg); }
+}
+
+/* HUD Layer */
+#hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  transform-origin: center;
+}
+
+.hud-interactive {
+  pointer-events: auto;
+}
+
+/* Top bar: minimap | actions | money. One row, no overlap. */
+#hud-topbar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 12;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#hud-topbar .hud-interactive,
+#hud-topbar #hud-top-right {
+  pointer-events: auto;
+}
+
+/* Top-Left: Mini-map + Store Restoration Progress (Section 5.1) */
+#hud-top-left {
+  position: static;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex: 0 1 280px;
+  min-width: 0;
+}
+
+#minimap-box {
+  width: 92px;
+  height: 70px;
+  flex: 0 0 auto;
+  background: var(--bg-glass);
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+#minimap-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#quest-card {
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 6px 10px;
+  max-width: 190px;
+  font-size: 12px;
+  backdrop-filter: blur(8px);
+}
+
+#quest-card h4 {
+  margin: 0 0 4px 0;
+  font-size: 12px;
+  color: var(--accent-amber);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.quest-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+  color: #cbd5e1;
+  font-size: 11.5px;
+}
+
+.quest-item.done {
+  color: #86efac;
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+/* Top-Center Quick Bar (PC, Layout, Tutorial, Settings — min 44x44pt targets!) */
+#hud-top-center {
+  position: static;
+  transform: none;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+#hud-top-center .pill-btn {
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.pill-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: var(--bg-glass);
+  color: var(--text-main);
+  font-weight: 700;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  transition: transform 0.1s, background 0.15s;
+}
+
+.pill-btn:active {
+  transform: scale(0.95);
+}
+
+.pill-btn.primary {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  border-color: #60a5fa;
+}
+
+.pill-btn.success {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border-color: #4ade80;
+}
+
+.pill-btn.amber {
+  background: linear-gradient(135deg, #d97706, #b45309);
+  border-color: #fbbf24;
+}
+
+.pill-btn.danger {
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  border-color: #f87171;
+}
+
+/* Top-Right: Budget, Reputation, Day/Clock, FPS (Section 5.1) */
+#hud-top-right {
+  position: static;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  transform: none;
+  flex: 0 0 auto;
+}
+
+#quest-card { overflow: hidden; }
+
+#hud-top-right .stat-chip {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+}
+
+#hud-top-right .stat-chip .lbl {
+  display: none;
+}
+
+.stat-chip {
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 6px 12px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+}
+
+.stat-chip .lbl {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.stat-chip .val {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.val.money { color: #4ade80; }
+.val.rep { color: #fbbf24; }
+.val.clock { color: #38bdf8; }
+
+/* Center Reticle */
+#reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid rgba(15, 23, 42, 0.9);
+  pointer-events: none;
+}
+
+/* Bottom-Left Quarter: Virtual Joystick (Section 5.1) */
+#joystick-zone {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.78) 100%);
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  transform: scale(var(--ui-scale));
+  transform-origin: bottom left;
+}
+
+#joystick-knob {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 32%, #60a5fa, #1d4ed8);
+  border: 2px solid #bfdbfe;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  transition: transform 0.04s linear;
+}
+
+/* Right Half Camera Touch Look Pad */
+#camera-look-zone {
+  position: fixed;
+  top: 64px;
+  right: 0;
+  width: 56vw;
+  height: calc(100vh - 64px);
+  z-index: 4;
+  pointer-events: auto;
+}
+
+/* Bottom-Right Quarter: Contextual Action Buttons >= 48x48pt (Section 5.1) */
+#context-actions {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  transform: scale(var(--ui-scale));
+  transform-origin: bottom right;
+}
+
+.ctx-btn {
+  min-height: 52px;
+  min-width: 185px;
+  padding: 8px 18px;
+  border-radius: 16px;
+  border: 2px solid #60a5fa;
+  background: rgba(15, 23, 42, 0.92);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+.ctx-btn .hold-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: rgba(34, 197, 94, 0.48);
+  pointer-events: none;
+}
+
+/* Layout Grid Mode Banner */
+#layout-toolbar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  background: rgba(15, 23, 42, 0.95);
+  border: 2px solid #38bdf8;
+  border-radius: 16px;
+  padding: 10px 16px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+}
+
+#layout-toolbar.active {
+  display: flex;
+}
+
+/* Toast notifications */
+#toast-container {
+  position: fixed;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  max-width: min(560px, 70vw);
+}
+
+#cashier-overlay.active ~ #toast-container {
+  top: 58px;
+  left: 18px;
+  right: auto;
+  transform: none;
+  max-width: 340px;
+  align-items: flex-start;
+}
+
+.toast {
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid #38bdf8;
+  color: #f8fafc;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  animation: fadeInToast 0.2s ease-out;
+}
+
+@keyframes fadeInToast {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================================
+   SECTION 3 & 5.2: HORIZONTAL CASHIER / CHECKOUT INTERFACE (LANDSCAPE)
+   Left: Belt + Scanner | Center: Receipt | Right: Cash Drawer + POS Terminal
+   Bottom Bar: Print Receipt | Reset | Next | Leave (All touch targets >= 44pt)
+   ========================================================================= */
+#cashier-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: linear-gradient(180deg, rgba(9, 13, 22, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+  display: none;
+  flex-direction: column;
+  padding: 10px 14px;
+  gap: 8px;
+}
+
+#cashier-overlay.active {
+  display: flex;
+}
+
+#cashier-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 10px;
+  background: #1e293b;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+}
+
+#cashier-columns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr 1.35fr;
+  gap: 10px;
+}
+
+.cash-col {
+  background: #131c2e;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Left Column: Conveyor Belt & Barcode Scanner */
+#conveyor-belt {
+  flex: 1;
+  background: repeating-linear-gradient(
+    90deg,
+    #1f2937,
+    #1f2937 22px,
+    #111827 22px,
+    #111827 44px
+  );
+  border: 2px solid #374151;
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.belt-item {
+  min-width: 78px;
+  min-height: 64px;
+  background: #1e293b;
+  border: 2px solid #60a5fa;
+  border-radius: 12px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.belt-item.on-scanner {
+  border-color: #facc15;
+  background: #422006;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+}
+
+.belt-item .ico {
+  font-size: 24px;
+}
+
+#scanner-pad {
+  margin-top: 8px;
+  min-height: 76px;
+  border-radius: 14px;
+  border: 2px dashed #22c55e;
+  background: radial-gradient(circle, rgba(22, 163, 74, 0.22) 0%, rgba(15, 23, 42, 0.95) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+#scanner-pad.ready {
+  border-style: solid;
+  border-color: #4ade80;
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
+}
+
+#scanner-progress {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: rgba(34, 197, 94, 0.45);
+  pointer-events: none;
+}
+
+/* Center Column: Paper Receipt */
+#receipt-paper {
+  flex: 1;
+  background: #f8fafc;
+  color: #0f172a;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  font-family: "Courier New", Courier, monospace;
+  min-height: 0;
+}
+
+#receipt-lines {
+  flex: 1;
+  overflow-y: auto;
+  touch-action: pan-y;
+  border-top: 1px dashed #94a3b8;
+  border-bottom: 1px dashed #94a3b8;
+  margin: 6px 0;
+  padding: 6px 0;
+  font-size: 12.5px;
+}
+
+.rcpt-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 3px 0;
+  font-weight: 700;
+}
+
+.rcpt-totals {
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* Right Column: Cash Drawer (Bills + Coins Drag & Drop) & POS Card Terminal */
+#payment-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.denom-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.denom-chip {
+  min-height: 46px;
+  min-width: 46px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-weight: 900;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+}
+
+.denom-chip.coin {
+  border-radius: 999px;
+  color: #0f172a;
+  text-shadow: none;
+  border-color: #f8fafc;
+}
+
+#change-tray {
+  flex: 1;
+  min-height: 76px;
+  background: #0b1322;
+  border: 2px dashed #38bdf8;
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#change-tray.exact-match {
+  border-style: solid;
+  border-color: #22c55e;
+  background: rgba(22, 163, 74, 0.14);
+}
+
+#tray-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tray-token {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #334155;
+  border: 1px solid #94a3b8;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* POS Card Terminal */
+#pos-terminal {
+  flex: 1;
+  background: #1e293b;
+  border: 2px solid #475569;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#pos-screen {
+  background: #064e3b;
+  border: 2px solid #10b981;
+  color: #a7f3d0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-family: monospace;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#pos-screen.frozen {
+  background: #7f1d1d;
+  border-color: #f87171;
+  color: #fecaca;
+}
+
+#card-swipe-track {
+  height: 54px;
+  background: #0f172a;
+  border: 2px solid #38bdf8;
+  border-radius: 12px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  overflow: hidden;
+}
+
+#swipe-card-handle {
+  width: 74px;
+  height: 44px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border: 2px solid #fde68a;
+  color: #fff;
+  font-weight: 900;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: 6px;
+  cursor: grab;
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.pin-btn {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #64748b;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pin-btn:active {
+  background: #2563eb;
+}
+
+/* Bottom Bar of Cashier UI */
+#cashier-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#cashier-footer .pill-btn {
+  flex: 1;
+  min-height: 48px;
+  font-size: 14px;
+}
+
+/* Floating Drag Ghost for Touch Drag-and-Drop */
+#drag-ghost {
+  position: fixed;
+  z-index: 999;
+  pointer-events: none;
+  display: none;
+  transform: translate(-50%, -50%) scale(1.12);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #22c55e;
+  color: #fff;
+  font-weight: 900;
+  font-size: 16px;
+  border: 2px solid #fff;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.6);
+}
+
+/* =========================================================================
+   MODALS: MANAGEMENT PC, SETTINGS, TUTORIAL, END OF DAY REPORT
+   ========================================================================= */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(9, 13, 22, 0.86);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.modal-backdrop.active {
+  display: flex;
+}
+
+.modal-window {
+  width: min(980px, 96vw);
+  height: min(560px, 92vh);
+  background: #0f172a;
+  border: 2px solid rgba(56, 189, 248, 0.45);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+}
+
+.modal-header {
+  padding: 10px 16px;
+  background: #1e293b;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #131c2e;
+  overflow-x: auto;
+  touch-action: pan-x;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tab-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  background: #2563eb;
+  border-color: #93c5fd;
+  color: #fff;
+}
+
+.modal-body {
+  flex: 1;
+  padding: 12px 16px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 10px;
+}
+
+.item-card {
+  background: #1e293b;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.item-card.locked {
+  opacity: 0.55;
+}
+
+.row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.market-split {
+  display: grid;
+  grid-template-columns: 1fr 270px;
+  gap: 12px;
+  height: 100%;
+}
+
+.cart-panel {
+  background: #162033;
+  border: 2px dashed #38bdf8;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+@media (max-width: 780px) {
+  #quest-card { display: none; }
+  .market-split { grid-template-columns: 1fr; }
+}
+
+#objective-hint {
+  margin-top: 2px;
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.ctx-btn.good { border-color: #4ade80; }
+.ctx-btn.warn { border-color: #fbbf24; }
+.ctx-btn.pc { border-color: #38bdf8; }
+
+.form-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 14px;
+}
+
+.form-row label { font-weight: 700; }
+
+input[type="range"] { width: 170px; height: 44px; }
+input[type="number"] {
+  width: 88px;
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  background: #0f172a;
+  color: #f8fafc;
+  font-weight: 800;
+  padding: 0 8px;
+}
+
+.tut-card h3 { margin: 0 0 8px; color: #38bdf8; }
+.tut-card p { margin: 0; color: #cbd5e1; line-height: 1.5; white-space: pre-wrap; }
+
+.mini-note { font-size: 12px; color: #94a3b8; }
+
+.price-val { font-size: 18px; font-weight: 900; color: #4ade80; min-width: 72px; text-align: right; }
+
+#carry-chip { max-width: 220px; }
+
+.denom-chip, .belt-item, #swipe-card-handle, #scanner-pad, .ctx-btn, .pin-btn {
+  touch-action: none;
+}
+
+body.layout-on #joystick-zone,
+body.layout-on #context-actions,
+body.layout-on #reticle,
+body.layout-on #camera-look-zone {
+  display: none !important;
+}
+
+@media (max-width: 980px) {
+  #quest-card { display: none; }
+  #camera-look-zone { top: 120px; height: calc(100vh - 120px); }
+}
+
+.ctx-btn {
+  animation: pulseCtx 1.6s ease-in-out infinite;
+}
+
+@keyframes pulseCtx {
+  50% { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45), 0 8px 20px rgba(0, 0, 0, 0.5); }
+}
+
+@media (max-height: 430px) {
+  #cashier-overlay { padding: 4px 8px; gap: 4px; }
+  .cash-col { padding: 6px; }
+  #scanner-pad { min-height: 58px; }
+  #hud-top-right, #hud-top-left { top: 58px; }
+  #camera-look-zone { top: 108px; height: calc(100vh - 108px); }
+}

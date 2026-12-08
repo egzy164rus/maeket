@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Supermarket Simulator Mobile (v1.7.3)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%92%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <!-- Landscape Orientation Enforcement Guard -->
+  <div id="portrait-guard">
+    <div class="rotate-icon">📱↺</div>
+    <h2 id="lbl-rotate-title" style="margin:0 0 8px 0;">Пожалуйста, поверните устройство горизонтально (Landscape)</h2>
+    <p id="lbl-rotate-sub" style="color:#94a3b8;max-width:340px;margin:0;">Игра разработана специально под горизонтальный хват (16:9 / 19.5:9)</p>
+  </div>
+
+  <!-- 3D Store World Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Right-Half Touch Camera Swipe Zone -->
+  <div id="camera-look-zone"></div>
+
+  <!-- Main Landscape HUD (Section 5.1) -->
+  <div id="hud-layer">
+    <div id="hud-topbar">
+    <!-- Top Left: Minimap + Store Restoration Progress -->
+    <div id="hud-top-left" class="hud-interactive">
+      <div id="minimap-box" title="Store Radar">
+        <canvas id="minimap-canvas" width="108" height="82"></canvas>
+      </div>
+      <div id="quest-card">
+        <h4 id="lbl-quest-title">Восстановление магазина</h4>
+        <div id="quest-list"></div>
+      </div>
+    </div>
+
+    <!-- Top Center: Core Touch Controls -->
+    <div id="hud-top-center" class="hud-interactive">
+      <button id="btn-toggle-store" class="pill-btn success">🟢 Открыть магазин</button>
+      <button id="btn-open-pc" class="pill-btn primary">💻 ПК / Управление</button>
+      <button id="btn-layout-mode" class="pill-btn">📐 Планировка</button>
+      <button id="btn-go-cashier" class="pill-btn amber">📠 Касса <span id="badge-queue-count">(0)</span></button>
+      <button id="btn-end-shift" class="pill-btn danger" style="display:none;">🌙 Завершить смену</button>
+      <button id="btn-open-tutorial" class="pill-btn" title="Обучение">❓</button>
+      <button id="btn-open-settings" class="pill-btn" title="Настройки">⚙️</button>
+    </div>
+
+    <!-- Top Right: Money, Reputation, Day/Time, FPS -->
+    <div id="hud-top-right">
+      <div class="stat-chip">
+        <span class="lbl" id="lbl-budget-head">БЮДЖЕТ</span>
+        <span class="val money" id="hud-money">$650.00</span>
+      </div>
+      <div class="stat-chip">
+        <span class="lbl" id="lbl-rep-head">РЕПУТАЦИЯ</span>
+        <span class="val rep" id="hud-rep">★ 25</span>
+      </div>
+      <div class="stat-chip">
+        <span class="lbl" id="hud-day-lbl">ДЕНЬ 1</span>
+        <span class="val clock" id="hud-clock">08:00</span>
+      </div>
+      <div class="stat-chip" style="padding:6px 9px;" title="FPS">
+        <span class="lbl">FPS</span>
+        <span class="val" id="hud-fps" style="font-size:13px;color:#cbd5e1;">60</span>
+      </div>
+    </div>
+    </div>
+
+    <!-- Center Aim Reticle -->
+    <div id="reticle"></div>
+
+    <!-- Bottom Left Quarter: Virtual Joystick -->
+    <div id="joystick-zone" class="hud-interactive">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- Bottom Right Quarter: Contextual Actions (Clean, Repair, Pick Box, Stock, Open PC, Register) -->
+    <div id="context-actions" class="hud-interactive"></div>
+  </div>
+
+  <!-- Layout Mode Bottom Toolbar (Grid Drag & Drop, 2-Finger Rotate, Pinch Zoom) -->
+  <div id="layout-toolbar">
+    <div>
+      <div id="lbl-layout-title" style="font-weight:800;font-size:14px;color:#38bdf8;">Режим планировки (Сетка 1×1м)</div>
+      <div id="lbl-layout-hint" style="font-size:11.5px;color:#cbd5e1;">Перетаскивайте мебель • Вращайте 2 пальцами • Щипок для зума</div>
+    </div>
+    <button id="btn-rotate-fixture" class="pill-btn amber">↻ 90°</button>
+    <button id="btn-pack-fixture" class="pill-btn">📦 На склад</button>
+    <button id="btn-zoom-in" class="pill-btn">＋</button>
+    <button id="btn-zoom-out" class="pill-btn">－</button>
+    <button id="btn-exit-layout" class="pill-btn success">✓ Готово</button>
+  </div>
+
+  <!-- =======================================================================
+       SECTION 3 & 5.2: FULL HORIZONTAL CASHIER / CHECKOUT INTERFACE
+       ======================================================================= -->
+  <div id="cashier-overlay">
+    <div id="cashier-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-weight:900;font-size:16px;color:#4ade80;" id="lbl-cashier-title">📠 КАССА #1</span>
+        <span id="cashier-customer-badge" style="font-size:13px;color:#e2e8f0;background:#334155;padding:4px 10px;border-radius:8px;">Ожидание покупателя...</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:13px;color:#fbbf24;font-weight:700;" id="cashier-queue-info">Очередь: 0</span>
+        <span style="font-size:15px;color:#4ade80;font-weight:800;" id="cashier-money-info">$650.00</span>
+      </div>
+    </div>
+
+    <div id="cashier-columns">
+      <!-- LEFT: Conveyor Belt + Hold-to-Scan Barcode Scanner -->
+      <div class="cash-col">
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;font-weight:700;" id="lbl-belt-hint">
+          1. Тап/свайп товара на сканер → 2. Удерживайте СКАНЕР до сигнала
+        </div>
+        <div id="conveyor-belt"></div>
+        <div id="scanner-pad">
+          <div id="scanner-progress"></div>
+          <div style="position:relative;z-index:2;font-weight:900;font-size:15px;color:#f8fafc;" id="lbl-scanner-btn">
+            🔴 СКАНЕР (Удерживайте палец)
+          </div>
+          <div style="position:relative;z-index:2;font-size:11.5px;color:#cbd5e1;" id="scanner-current-item">
+            Положите товар с ленты
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER: Live Itemized Receipt -->
+      <div class="cash-col">
+        <div id="receipt-paper">
+          <div style="text-align:center;font-weight:900;font-size:14px;" id="lbl-receipt-title">КАССОВЫЙ ЧЕК</div>
+          <div id="receipt-lines"></div>
+          <div class="rcpt-totals">
+            <div class="row-between">
+              <span id="lbl-total">ИТОГО:</span>
+              <span id="rcpt-total">$0.00</span>
+            </div>
+            <div class="row-between" style="color:#0369a1;">
+              <span id="lbl-paid">Оплачено:</span>
+              <span id="rcpt-paid">$0.00</span>
+            </div>
+            <div class="row-between" style="color:#b45309;">
+              <span id="lbl-change-due">Сдача к выдаче:</span>
+              <span id="rcpt-change-due">$0.00</span>
+            </div>
+            <div class="row-between" style="color:#15803d;">
+              <span id="lbl-change-given">В лотке сдачи:</span>
+              <span id="rcpt-change-given">$0.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Virtual Cash Drawer (Drag & Drop Bills/Coins) & POS Card Terminal -->
+      <div class="cash-col">
+        <div id="payment-method-banner" style="font-weight:800;font-size:13px;color:#38bdf8;margin-bottom:6px;">
+          Способ оплаты
+        </div>
+        <div id="payment-area"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM BAR: Print Receipt | Reset | Next | Leave -->
+    <div id="cashier-footer">
+      <button id="btn-cashier-receipt" class="pill-btn success">🧾 Выдать чек</button>
+      <button id="btn-cashier-reset" class="pill-btn amber">↺ Сброс лотка / Терминала</button>
+      <button id="btn-cashier-next" class="pill-btn primary">Следующий ➔</button>
+      <button id="btn-cashier-leave" class="pill-btn danger">✕ Отойти от кассы</button>
+    </div>
+  </div>
+
+  <!-- MANAGEMENT PC MODAL (Wholesale, Pricing, Fixtures, Staff, Bank, Licenses & Cosmetic Monetization) -->
+  <div id="pc-modal" class="modal-backdrop">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div style="font-weight:900;font-size:16px;color:#38bdf8;" id="lbl-pc-title">💻 Управление супермаркетом (MarketOS v1.7.3)</div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-weight:800;color:#4ade80;" id="pc-money-display">$650.00</span>
+          <button id="btn-close-pc" class="pill-btn danger" style="min-height:40px;padding:0 12px;">✕</button>
+        </div>
+      </div>
+      <div class="modal-tabs" id="pc-tabs"></div>
+      <div class="modal-body" id="pc-body"></div>
+    </div>
+  </div>
+
+  <!-- END OF DAY REPORT MODAL -->
+  <div id="eod-modal" class="modal-backdrop">
+    <div class="modal-window" style="max-width:540px;height:auto;max-height:90vh;">
+      <div class="modal-header">
+        <div style="font-weight:900;font-size:17px;color:#fbbf24;" id="lbl-eod-title">📊 Отчёт по итогам смены</div>
+      </div>
+      <div class="modal-body" id="eod-body"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS & CLOUD SAVE MODAL -->
+  <div id="settings-modal" class="modal-backdrop">
+    <div class="modal-window" style="max-width:620px;height:auto;max-height:90vh;">
+      <div class="modal-header">
+        <div style="font-weight:900;font-size:16px;color:#38bdf8;" id="lbl-settings-title">⚙️ Настройки и Управление</div>
+        <button id="btn-close-settings" class="pill-btn danger" style="min-height:40px;">✕</button>
+      </div>
+      <div class="modal-body" id="settings-body"></div>
+    </div>
+  </div>
+
+  <!-- STEP-BY-STEP TUTORIAL MODAL -->
+  <div id="tutorial-modal" class="modal-backdrop">
+    <div class="modal-window" style="max-width:660px;height:auto;max-height:90vh;">
+      <div class="modal-header">
+        <div style="font-weight:900;font-size:16px;color:#4ade80;" id="lbl-tut-title">🎓 Обучение</div>
+        <button id="btn-close-tutorial" class="pill-btn danger" style="min-height:40px;">✕</button>
+      </div>
+      <div class="modal-body" id="tutorial-body"></div>
+    </div>
+  </div>
+
+  <!-- Floating Drag & Drop Ghost + Toast Container -->
+  <div id="drag-ghost"></div>
+  <div id="toast-container"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
