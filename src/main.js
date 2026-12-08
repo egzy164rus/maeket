@@ -922,7 +922,7 @@ class Game {
     $('hud-money').style.color = this.state.moneyCents < 0 ? '#ff9a86' : '';
     $('hud-rep').textContent = `★ ${Math.round(this.state.reputation)}`;
     $('hud-day-lbl').textContent = `${this.t('day')} ${this.state.day}`;
-    $('hud-clock').textContent = formatTime(this.state.timeMinutes);
+    $('hud-clock').textContent = `${this.state.day} · ${formatTime(this.state.timeMinutes)}`;
     const q = this.sim.countQueue();
     const badge = $('badge-queue-count');
     if (badge) {

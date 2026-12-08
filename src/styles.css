@@ -225,14 +225,7 @@ button, input { font-family: inherit; }
   min-height: 30px;
 }
 
-.stat-chip .lbl {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  opacity: 0.7;
-}
+.stat-chip .lbl { display: none; }
 
 .stat-chip .val {
   font-size: 14px;

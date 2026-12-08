@@ -639,17 +639,6 @@ export class StoreWorld3D {
     chair.add(seat, backrest, pole, foot);
     pcStation.add(chair);
 
-    const pcLabel = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: this.makeBadgeTexture('MarketOS', this.state.lang === 'en' ? 'Store terminal' : 'Терминал магазина', '#12100e', '#cdb489'),
-        transparent: true,
-        opacity: 0.94
-      })
-    );
-    pcLabel.scale.set(0.92, 0.35, 1);
-    pcLabel.position.set(0, 1.86, 0);
-    pcStation.add(pcLabel);
-
     this.envGroup.add(pcStation);
 
     // 5. Outdoor Dumpster (for empty boxes & trash) + Cart Corral in parking lot
@@ -712,7 +701,7 @@ export class StoreWorld3D {
         g.add(plank);
       }
     } else if (fix.type === 'fridge') {
-      const shellMat = new THREE.MeshLambertMaterial({ color: isBroken ? 0x5a5a55 : 0xb9bcb4 });
+      const shellMat = new THREE.MeshLambertMaterial({ color: isBroken ? 0xb7b9b3 : 0xd7d9d3 });
       const body = new THREE.Mesh(new THREE.BoxGeometry(1.88, 2.02, 0.86), shellMat);
       body.position.set(0, 1.02, 0);
       const glassFront = new THREE.Mesh(
@@ -740,9 +729,14 @@ export class StoreWorld3D {
         new THREE.MeshLambertMaterial({ color: 0x2a2823 })
       );
       handle.position.set(0.72, 1.1, 0.47);
+      const sideSeam = new THREE.Mesh(
+        new THREE.BoxGeometry(0.02, 1.55, 0.02),
+        new THREE.MeshLambertMaterial({ color: 0x3a3c38 })
+      );
+      sideSeam.position.set(0.94, 1.08, 0.28);
       const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.16, 0.06), new THREE.MeshLambertMaterial({ color: 0x3a3c38 }));
       frameTop.position.set(0, 1.95, 0.44);
-      g.add(body, innerBack, shelfBars, glassFront, handle, frameTop);
+      g.add(body, innerBack, shelfBars, glassFront, handle, sideSeam, frameTop);
     } else if (fix.type === 'register') {
       const counterBody = new THREE.MeshLambertMaterial({ color: isBroken ? 0x6b635a : 0xd9d2c4 });
       const darkTrim = new THREE.MeshLambertMaterial({ color: 0x2a2722 });
@@ -862,8 +856,8 @@ export class StoreWorld3D {
 
     const ru = this.state.lang !== 'en';
     if (isBroken) {
-      badgeTitle = ru ? '🔧 СЛОМАНО' : '🔧 BROKEN';
-      badgeSub = ru ? 'Удерживайте ремонт' : 'Hold to repair';
+      badgeTitle = ru ? 'Сломано' : 'Broken';
+      badgeSub = '';
       bg = '#7f1d1d';
       border = '#d98b74';
     } else if (fix.type === 'shelf' || fix.type === 'fridge') {
@@ -874,17 +868,17 @@ export class StoreWorld3D {
         badgeSub = `$${price.toFixed(2)}`;
         border = '#bfae8f';
       } else {
-        badgeTitle = fix.type === 'fridge' ? (ru ? '❄️ Пусто' : '❄️ Empty') : ru ? '🗄️ Пусто' : '🗄️ Empty';
-        badgeSub = ru ? 'Нужна выкладка' : 'Needs stock';
+        badgeTitle = ru ? 'Пусто' : 'Empty';
+        badgeSub = '';
         border = '#8b8274';
       }
     } else if (fix.type === 'register') {
-      badgeTitle = ru ? '📠 КАССА' : '📠 REGISTER';
-      badgeSub = ru ? 'Оплата' : 'Checkout';
+      badgeTitle = ru ? 'Касса' : 'Register';
+      badgeSub = '';
       bg = '#0f172a';
       border = '#93a87c';
     } else if (fix.type === 'rack') {
-      badgeTitle = `📦 Склад (${(fix.boxes || []).length}/6)`;
+      badgeTitle = `Склад ${(fix.boxes || []).length}/6`;
       border = '#c9a76a';
     }
 
@@ -997,11 +991,11 @@ export class StoreWorld3D {
 
       const ruTag = this.state.lang !== 'en';
       const tagMap = {
-        trash: [ruTag ? 'Мусор' : 'Trash', ruTag ? 'Убрать' : 'Clear'],
-        dirt: [ruTag ? 'Грязь' : 'Dirt', ruTag ? 'Вымыть' : 'Mop'],
-        cart: [ruTag ? 'Тележка' : 'Cart', ruTag ? 'Убрать' : 'Return'],
-        window: [ruTag ? 'Окно' : 'Window', ruTag ? 'Починить' : 'Repair'],
-        light: [ruTag ? 'Лампа' : 'Light', ruTag ? 'Починить' : 'Repair']
+        trash: [ruTag ? 'Мусор' : 'Trash', ''],
+        dirt: [ruTag ? 'Пятно' : 'Spill', ''],
+        cart: [ruTag ? 'Тележка' : 'Cart', ''],
+        window: [ruTag ? 'Окно' : 'Window', ''],
+        light: [ruTag ? 'Лампа' : 'Light', '']
       };
       const [t1, t2] = tagMap[m.kind] || ['!', ''];
       const sp = new THREE.Sprite(
