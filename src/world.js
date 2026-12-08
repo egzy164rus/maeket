@@ -14,11 +14,20 @@ export class StoreWorld3D {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x88b9e6);
-    this.scene.fog = new THREE.Fog(0x88b9e6, 26, 56);
+    this.scene.background = new THREE.Color(0xd2d9d6);
+    this.scene.fog = new THREE.Fog(0xd2d9d6, 24, 54);
+
+    this.skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(72, 24, 16),
+      new THREE.MeshBasicMaterial({ map: this.makeSkyTexture(), side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    this.scene.add(this.skyDome);
 
     this.camera = new THREE.PerspectiveCamera(
       62,
@@ -60,8 +69,8 @@ export class StoreWorld3D {
     this.scene.add(this.camera);
 
     // Lights
-    this.ambientLight = new THREE.AmbientLight(0xfff8ed, 0.72);
-    this.sunLight = new THREE.DirectionalLight(0xfff4d6, 1.05);
+    this.ambientLight = new THREE.AmbientLight(0xfff6e8, 0.62);
+    this.sunLight = new THREE.DirectionalLight(0xfff0d8, 1.15);
     this.sunLight.position.set(10, 22, 14);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(1024, 1024);
@@ -72,7 +81,7 @@ export class StoreWorld3D {
     this.sunLight.shadow.camera.top = 16;
     this.sunLight.shadow.camera.bottom = -16;
 
-    this.storeInteriorLight = new THREE.PointLight(0xfff7e6, 0.85, 24);
+    this.storeInteriorLight = new THREE.PointLight(0xfff4e2, 0.7, 22);
     this.storeInteriorLight.position.set(0, 3.5, 0);
 
     this.scene.add(this.ambientLight, this.sunLight, this.storeInteriorLight);
@@ -155,66 +164,37 @@ export class StoreWorld3D {
     return tex;
   }
 
-  makeScreenTexture() {
-    const key = 'pc-screen-v2';
-    if (this.labelTextureCache.has(key)) return this.labelTextureCache.get(key);
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 304;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#12110f';
-    ctx.fillRect(0, 0, 512, 304);
-    ctx.fillStyle = '#1c1a17';
-    ctx.fillRect(0, 0, 512, 44);
-    ctx.fillStyle = '#e7c27a';
-    ctx.font = '600 22px system-ui, sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('MarketOS', 20, 23);
-    ctx.fillStyle = '#d7f08a';
-    ctx.beginPath();
-    ctx.arc(478, 22, 7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#b7ad9f';
-    ctx.font = '500 15px system-ui, sans-serif';
-    ctx.fillText(this.state.lang === 'en' ? 'Orders' : 'Закупки', 20, 76);
-    ctx.fillText(this.state.lang === 'en' ? 'Prices' : 'Цены', 140, 76);
-    ctx.fillText(this.state.lang === 'en' ? 'Staff' : 'Персонал', 240, 76);
-    ctx.strokeStyle = 'rgba(231,194,122,0.5)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(18, 58, 100, 32);
-    for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = '#221f1b';
-      ctx.beginPath();
-      if (typeof ctx.roundRect === 'function') ctx.roundRect(20 + i * 160, 112, 144, 84, 10);
-      else ctx.rect(20 + i * 160, 112, 144, 84);
-      ctx.fill();
-      ctx.fillStyle = '#b7ad9f';
-      ctx.fillRect(34 + i * 160, 128, 88, 8);
-      ctx.fillStyle = '#d7f08a';
-      ctx.fillRect(34 + i * 160, 148, 52 + i * 18, 8);
-      ctx.fillStyle = 'rgba(231,194,122,0.55)';
-      ctx.fillRect(34 + i * 160, 170, 70, 8);
-    }
-    ctx.strokeStyle = 'rgba(215,240,138,0.6)';
-    ctx.beginPath();
-    ctx.moveTo(24, 268);
-    for (let x = 24; x <= 488; x += 22) {
-      ctx.lineTo(x, 250 - Math.abs(Math.sin(x * 0.09)) * 34);
-    }
-    ctx.stroke();
-    const tex = new THREE.CanvasTexture(c);
-    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.needsUpdate = true;
-    this.labelTextureCache.set(key, tex);
-    return tex;
-  }
-
   setTarget(x, z, visible) {
     this.targetRing.visible = !!visible;
     if (visible) this.targetRing.position.set(x, 0.045, z);
   }
 
-  makeBadgeTexture(text, subText = '', bgColor = '#1e293b', borderColor = '#38bdf8') {
+  makeSkyTexture() {
+    const c = document.createElement('canvas');
+    c.width = 16;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#a8bcc4');
+    g.addColorStop(0.55, '#c9d2cf');
+    g.addColorStop(1, '#e6e2d6');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 256);
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  cleanLabelText(value) {
+    return String(value || '')
+      .replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  makeBadgeTexture(rawText, rawSub = '', bgColor = '#1e293b', borderColor = '#38bdf8') {
+    const text = this.cleanLabelText(rawText) || '•';
+    const subText = this.cleanLabelText(rawSub);
     const key = `${text}|${subText}|${bgColor}|${borderColor}`;
     if (this.labelTextureCache.has(key)) return this.labelTextureCache.get(key);
 
@@ -222,21 +202,23 @@ export class StoreWorld3D {
     c.width = 256;
     c.height = 96;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = 'rgba(18, 16, 14, 0.92)';
+    ctx.fillStyle = 'rgba(16, 14, 12, 0.82)';
     ctx.strokeStyle = borderColor;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.55;
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(6, 10, 244, 76, 22);
+      ctx.roundRect(6, 10, 244, 76, 26);
     } else {
       ctx.rect(6, 10, 244, 76);
     }
     ctx.fill();
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
     const fit = (label, maxWidth, startSize, weight) => {
       let size = startSize;
-      ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+      ctx.font = `${weight} ${size}px Outfit, system-ui, sans-serif`;
       while (size > 14 && ctx.measureText(label).width > maxWidth) {
         size -= 2;
         ctx.font = `${weight} ${size}px system-ui, sans-serif`;
@@ -246,18 +228,152 @@ export class StoreWorld3D {
     ctx.fillStyle = '#f6f1e8';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    fit(text, 228, 28, 'bold');
-    ctx.fillText(text, 128, subText ? 34 : 48);
+    fit(text, 220, 24, '600');
+    ctx.fillText(text, 128, subText ? 36 : 48);
 
     if (subText) {
-      ctx.fillStyle = '#cbd5e1';
-      fit(subText, 228, 20, '600');
-      ctx.fillText(subText, 128, 68);
+      ctx.fillStyle = '#a89c8b';
+      fit(subText, 220, 16, '500');
+      ctx.fillText(subText, 128, 67);
     }
 
     const tex = new THREE.CanvasTexture(c);
     tex.needsUpdate = true;
     this.labelTextureCache.set(key, tex);
+    return tex;
+  }
+
+  makePcScreenTexture() {
+    if (this._pcScreenTex) return this._pcScreenTex;
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 288;
+    const ctx = c.getContext('2d');
+    const round = (x, y, w, h, r) => {
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
+      else ctx.rect(x, y, w, h);
+    };
+
+    ctx.fillStyle = '#0a0f13';
+    ctx.fillRect(0, 0, 512, 288);
+
+    // Top bar
+    ctx.fillStyle = '#0f151b';
+    ctx.fillRect(0, 0, 512, 36);
+    ctx.fillStyle = '#e3c48c';
+    round(16, 13, 10, 10, 3);
+    ctx.fill();
+    ctx.fillStyle = '#f6f1e8';
+    ctx.font = '600 13px Outfit, system-ui, sans-serif';
+    ctx.fillText('MarketOS', 34, 24);
+    ctx.fillStyle = '#5f6a75';
+    ctx.font = '500 10px Outfit, system-ui, sans-serif';
+    ctx.fillText('v1.7.3', 112, 24);
+    ctx.textAlign = 'right';
+    ctx.fillText('08:00', 492, 24);
+    ctx.textAlign = 'left';
+
+    // Sidebar
+    ctx.fillStyle = '#0c1116';
+    ctx.fillRect(0, 36, 118, 252);
+    const items = ['Обзор', 'Закупки', 'Цены', 'Склад', 'Банк', 'Отчёты'];
+    items.forEach((label, i) => {
+      const y = 62 + i * 32;
+      if (i === 0) {
+        ctx.fillStyle = 'rgba(227, 196, 140, 0.12)';
+        round(10, y - 13, 98, 26, 7);
+        ctx.fill();
+        ctx.fillStyle = '#e3c48c';
+      } else {
+        ctx.fillStyle = '#6d7883';
+      }
+      ctx.font = '500 11px Outfit, system-ui, sans-serif';
+      ctx.fillText(label, 22, y + 3);
+      ctx.beginPath();
+      ctx.arc(14.5, y - 1, 2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Heading + balance
+    ctx.fillStyle = '#6d7883';
+    ctx.font = '600 9px Outfit, system-ui, sans-serif';
+    ctx.fillText('ОБЗОР МАГАЗИНА', 140, 62);
+    ctx.fillStyle = '#f6f1e8';
+    ctx.font = '700 30px Outfit, system-ui, sans-serif';
+    const money = `$${((this.state.moneyCents || 0) / 100).toFixed(2)}`;
+    ctx.fillText(money, 140, 98);
+    ctx.fillStyle = '#94b07f';
+    ctx.font = '500 10px Outfit, system-ui, sans-serif';
+    ctx.fillText('+ $412.80 сегодня', 140, 116);
+
+    // Sales chart card
+    ctx.fillStyle = '#10161c';
+    round(140, 130, 234, 120, 10);
+    ctx.fill();
+    ctx.fillStyle = '#6d7883';
+    ctx.font = '600 8.5px Outfit, system-ui, sans-serif';
+    ctx.fillText('ПРОДАЖИ · 7 ДНЕЙ', 154, 149);
+    const bars = [30, 46, 26, 58, 40, 66, 52];
+    bars.forEach((h, i) => {
+      ctx.fillStyle = i === bars.length - 1 ? '#e3c48c' : '#26313b';
+      round(158 + i * 30, 236 - h, 15, h, 4);
+      ctx.fill();
+    });
+
+    // Side cards
+    const card = (y, title, value) => {
+      ctx.fillStyle = '#10161c';
+      round(386, y, 112, 56, 10);
+      ctx.fill();
+      ctx.fillStyle = '#6d7883';
+      ctx.font = '600 8px Outfit, system-ui, sans-serif';
+      ctx.fillText(title, 400, y + 20);
+      ctx.fillStyle = '#f6f1e8';
+      ctx.font = '600 18px Outfit, system-ui, sans-serif';
+      ctx.fillText(value, 400, y + 43);
+    };
+    card(130, 'НА ПОЛКАХ', '24');
+    card(194, 'В ОЧЕРЕДИ', '0');
+
+    // Footer status
+    ctx.fillStyle = '#94b07f';
+    ctx.beginPath();
+    ctx.arc(148, 268, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#6d7883';
+    ctx.font = '500 9px Outfit, system-ui, sans-serif';
+    ctx.fillText('Смена открыта · касса №1', 158, 271);
+
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    this._pcScreenTex = tex;
+    return tex;
+  }
+
+  makeKeyboardTexture() {
+    if (this._pcKeyboardTex) return this._pcKeyboardTex;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 96;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#15120f';
+    ctx.fillRect(0, 0, 256, 96);
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 13; col++) {
+        const wide = row === 3 && col > 4 && col < 10;
+        if (row === 3 && ((col > 4 && col < 10) || col > 10)) continue;
+        ctx.fillStyle = row === 3 && col === 12 ? '#a8875a' : '#26221c';
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(8 + col * 19, 9 + row * 21, wide ? 120 : 15, 15, 3);
+        else ctx.rect(8 + col * 19, 9 + row * 21, wide ? 120 : 15, 15);
+        ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    this._pcKeyboardTex = tex;
     return tex;
   }
 
@@ -420,66 +536,121 @@ export class StoreWorld3D {
 
     const dropOff = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: this.makeBadgeTexture('📦 DROP', this.state.lang === 'en' ? 'Deliveries' : 'Разгрузка', '#292524', '#fbbf24')
+        map: this.makeBadgeTexture('📦 DROP', this.state.lang === 'en' ? 'Deliveries' : 'Разгрузка', '#292524', '#c9a76a')
       })
     );
     dropOff.scale.set(1.35, 0.48, 1);
     dropOff.position.set(-1.6, 1.15, frontZ + 1.7);
     this.envGroup.add(dropOff);
 
-    // 4. Management PC Desk in backroom corner
-    this.pcDeskPos = new THREE.Vector3(bounds.halfX - 1.4, 0, backZ + 1.0);
-    const deskGroup = new THREE.Group();
-    deskGroup.position.copy(this.pcDeskPos);
+    // 4. Management PC station in the backroom corner
+    this.pcDeskPos = new THREE.Vector3(bounds.halfX - 1.5, 0, backZ + 1.1);
+    const pcStation = new THREE.Group();
+    pcStation.position.copy(this.pcDeskPos);
 
-    const woodMat = new THREE.MeshLambertMaterial({ color: 0x6b4226 });
-    const darkMat = new THREE.MeshLambertMaterial({ color: 0x1c1a17 });
-    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.07, 0.8), woodMat);
-    deskTop.position.y = 0.78;
-    const legGeo = new THREE.BoxGeometry(0.07, 0.78, 0.07);
-    for (const [lx, lz] of [[-0.78, -0.32], [0.78, -0.32], [-0.78, 0.32], [0.78, 0.32]]) {
-      const leg = new THREE.Mesh(legGeo, darkMat);
-      leg.position.set(lx, 0.39, lz);
-      deskGroup.add(leg);
-    }
-    const backPanel = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.4, 0.04), woodMat);
-    backPanel.position.set(0, 0.5, -0.36);
+    const woodTopMat = new THREE.MeshLambertMaterial({ color: 0x8a5a36 });
+    const woodDarkMat = new THREE.MeshLambertMaterial({ color: 0x5f3d25 });
+    const metalMat = new THREE.MeshLambertMaterial({ color: 0x26221d });
+    const plasticMat = new THREE.MeshLambertMaterial({ color: 0x16130f });
 
-    // Monitor: dark bezel + glowing screen facing the player (into the store)
-    const screenTex = this.makeScreenTexture();
-    const monitor = new THREE.Group();
-    monitor.position.set(0, 0.815, -0.2);
-    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.56, 0.05), darkMat);
-    bezel.position.y = 0.62;
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.055, 0.85), woodTopMat);
+    deskTop.position.y = 0.765;
+    pcStation.add(deskTop);
+
+    const legGeo = new THREE.BoxGeometry(0.055, 0.74, 0.055);
+    [[-0.82, -0.36], [0.82, -0.36], [-0.82, 0.36], [0.82, 0.36]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(legGeo, metalMat);
+      leg.position.set(lx, 0.37, lz);
+      pcStation.add(leg);
+    });
+
+    const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.6, 0.72), woodDarkMat);
+    drawer.position.set(0.58, 0.31, 0);
+    pcStation.add(drawer);
+    const drawerHandle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.018, 0.018), metalMat);
+    drawerHandle.position.set(0.58, 0.48, 0.372);
+    pcStation.add(drawerHandle);
+
+    // Monitor with a live-looking dashboard
+    const monitorGroup = new THREE.Group();
+    monitorGroup.position.set(0, 0, -0.16);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.57, 0.045), plasticMat);
+    bezel.position.y = 1.24;
     const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.78, 0.46),
-      new THREE.MeshBasicMaterial({ map: screenTex })
+      new THREE.PlaneGeometry(0.83, 0.5),
+      new THREE.MeshBasicMaterial({ map: this.makePcScreenTexture() })
     );
-    screen.position.set(0, 0.62, 0.028);
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), darkMat);
-    stand.position.y = 0.17;
-    const standBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.24), darkMat);
-    standBase.position.y = 0.012;
-    monitor.add(bezel, screen, stand, standBase);
-    monitor.rotation.x = -0.05;
-    this.pcScreenMat = screen.material;
+    screen.material.toneMapped = false;
+    screen.position.set(0, 1.24, 0.026);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.17, 0.05), plasticMat);
+    neck.position.set(0, 0.865, 0);
+    const baseIron = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.024, 0.2), metalMat);
+    baseIron.position.set(0, 0.792, 0);
+    monitorGroup.add(bezel, screen, neck, baseIron);
+    pcStation.add(monitorGroup);
 
-    // Keyboard + mouse + PC tower
-    const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.2), darkMat);
-    keyboard.position.set(0, 0.83, 0.16);
-    const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), darkMat);
-    mouse.scale.set(1, 0.62, 1.3);
-    mouse.position.set(0.42, 0.83, 0.16);
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.5, 0.48), darkMat);
-    tower.position.set(0.64, 0.25, 0.08);
-    const towerLed = new THREE.Mesh(
-      new THREE.BoxGeometry(0.03, 0.03, 0.012),
-      new THREE.MeshBasicMaterial({ color: 0xd7f08a })
+    // Keyboard, mouse, mug
+    const keyboardBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.016, 0.17), plasticMat);
+    keyboardBase.position.set(0, 0.8, 0.16);
+    pcStation.add(keyboardBase);
+    const keys = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.44, 0.15),
+      new THREE.MeshBasicMaterial({ map: this.makeKeyboardTexture() })
     );
-    towerLed.position.set(0.64, 0.42, 0.33);
+    keys.material.toneMapped = false;
+    keys.rotation.x = -Math.PI / 2;
+    keys.position.set(0, 0.8095, 0.16);
+    pcStation.add(keys);
 
-    deskGroup.add(deskTop, backPanel, monitor, keyboard, mouse, tower, towerLed);
-    this.envGroup.add(deskGroup);
+    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.11), plasticMat);
+    mouse.position.set(0.33, 0.808, 0.17);
+    pcStation.add(mouse);
+
+    const mug = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.042, 0.038, 0.09, 14),
+      new THREE.MeshLambertMaterial({ color: 0xd9cdb8 })
+    );
+    mug.position.set(-0.34, 0.838, 0.17);
+    pcStation.add(mug);
+
+    // Tower under the desk with a warm light strip
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.47, 0.42), plasticMat);
+    tower.position.set(-0.64, 0.245, 0);
+    pcStation.add(tower);
+    const towerLight = new THREE.Mesh(
+      new THREE.BoxGeometry(0.012, 0.26, 0.008),
+      new THREE.MeshBasicMaterial({ color: 0xe3c48c })
+    );
+    towerLight.position.set(-0.64, 0.26, 0.212);
+    pcStation.add(towerLight);
+
+    // Office chair tucked behind the desk
+    const chair = new THREE.Group();
+    chair.position.set(-0.3, 0, -0.68);
+    const chairMat = new THREE.MeshLambertMaterial({ color: 0x3d362e });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.07, 0.42), chairMat);
+    seat.position.y = 0.45;
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.06), chairMat);
+    backrest.position.set(0, 0.71, -0.2);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.38, 10), metalMat);
+    pole.position.y = 0.22;
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.03, 14), metalMat);
+    foot.position.y = 0.02;
+    chair.add(seat, backrest, pole, foot);
+    pcStation.add(chair);
+
+    const pcLabel = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.makeBadgeTexture('MarketOS', this.state.lang === 'en' ? 'Store terminal' : 'Терминал магазина', '#12100e', '#cdb489'),
+        transparent: true,
+        opacity: 0.94
+      })
+    );
+    pcLabel.scale.set(0.92, 0.35, 1);
+    pcLabel.position.set(0, 1.86, 0);
+    pcStation.add(pcLabel);
+
+    this.envGroup.add(pcStation);
 
     // 5. Outdoor Dumpster (for empty boxes & trash) + Cart Corral in parking lot
     this.dumpsterPos = new THREE.Vector3(-bounds.halfX + 1.2, 0, frontZ + 2.2);
@@ -517,77 +688,142 @@ export class StoreWorld3D {
     const isSelected = this.selectedFixtureId === fix.id;
 
     if (fix.type === 'shelf') {
-      const frameColor = isBroken ? 0x6b4c3b : 0xe2e8f0;
-      const back = new THREE.Mesh(
-        new THREE.BoxGeometry(1.85, 1.85, 0.12),
-        new THREE.MeshLambertMaterial({ color: frameColor })
-      );
-      back.position.set(0, 0.92, -0.35);
-      back.castShadow = true;
-      g.add(back);
+      const frameMat = new THREE.MeshLambertMaterial({ color: isBroken ? 0x6b5a4a : 0xcfc7b8 });
+      const plankMat = new THREE.MeshLambertMaterial({ color: isBroken ? 0x5a4a3c : 0xb7ada0 });
+
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.78, 0.06), frameMat);
+      back.position.set(0, 0.94, -0.36);
+
+      const sideGeo = new THREE.BoxGeometry(0.06, 1.82, 0.76);
+      const sideL = new THREE.Mesh(sideGeo, frameMat);
+      sideL.position.set(-0.9, 0.93, 0);
+      const sideR = new THREE.Mesh(sideGeo, frameMat);
+      sideR.position.set(0.9, 0.93, 0);
+
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.12, 0.76), plankMat);
+      plinth.position.set(0, 0.06, 0);
+
+      g.add(back, sideL, sideR, plinth);
 
       for (let tier = 0; tier < 4; tier++) {
-        const plank = new THREE.Mesh(
-          new THREE.BoxGeometry(1.85, 0.06, 0.78),
-          new THREE.MeshLambertMaterial({ color: isBroken ? 0x57534e : 0x94a3b8 })
-        );
-        plank.position.set(0, 0.25 + tier * 0.45, 0);
-        if (isBroken && tier === 2) plank.rotation.z = -0.18; // crooked broken shelf!
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.05, 0.74), plankMat);
+        plank.position.set(0, 0.25 + tier * 0.44, 0);
+        if (isBroken && tier === 2) plank.rotation.z = -0.16;
         g.add(plank);
       }
     } else if (fix.type === 'fridge') {
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(1.88, 2.05, 0.88),
-        new THREE.MeshLambertMaterial({ color: isBroken ? 0x475569 : 0x0284c7 })
-      );
+      const shellMat = new THREE.MeshLambertMaterial({ color: isBroken ? 0x5a5a55 : 0xb9bcb4 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.88, 2.02, 0.86), shellMat);
       body.position.set(0, 1.02, 0);
-      body.castShadow = true;
       const glassFront = new THREE.Mesh(
-        new THREE.BoxGeometry(1.74, 1.72, 0.06),
-        new THREE.MeshBasicMaterial({
-          color: isBroken ? 0x334155 : 0xe0f2fe,
+        new THREE.BoxGeometry(1.7, 1.7, 0.03),
+        new THREE.MeshLambertMaterial({
+          color: isBroken ? 0x8a8a82 : 0xe7ebe8,
           transparent: true,
-          opacity: 0.55
+          opacity: isBroken ? 0.22 : 0.16
         })
       );
-      glassFront.position.set(0, 1.05, 0.43);
-      g.add(body, glassFront);
+      glassFront.position.set(0, 1.08, 0.44);
+      const innerBack = new THREE.Mesh(
+        new THREE.BoxGeometry(1.66, 1.66, 0.02),
+        new THREE.MeshLambertMaterial({ color: isBroken ? 0x5c5c56 : 0xdcded6 })
+      );
+      innerBack.position.set(0, 1.08, 0.35);
+      const shelfBars = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.6), new THREE.MeshLambertMaterial({ color: 0x8f948d }));
+        bar.position.set(0, 0.55 + i * 0.52, 0.12);
+        shelfBars.add(bar);
+      }
+      const handle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 0.6, 0.05),
+        new THREE.MeshLambertMaterial({ color: 0x2a2823 })
+      );
+      handle.position.set(0.72, 1.1, 0.47);
+      const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.16, 0.06), new THREE.MeshLambertMaterial({ color: 0x3a3c38 }));
+      frameTop.position.set(0, 1.95, 0.44);
+      g.add(body, innerBack, shelfBars, glassFront, handle, frameTop);
     } else if (fix.type === 'register') {
-      // L-shaped Checkout Counter + Conveyor Belt + Scanner + POS Terminal + Drawer
-      const counter = new THREE.Mesh(
-        new THREE.BoxGeometry(1.85, 0.92, 0.9),
-        new THREE.MeshLambertMaterial({ color: isBroken ? 0x57534e : 0x334155 })
-      );
-      counter.position.set(0, 0.46, 0);
-      counter.castShadow = true;
+      const counterBody = new THREE.MeshLambertMaterial({ color: isBroken ? 0x6b635a : 0xd9d2c4 });
+      const darkTrim = new THREE.MeshLambertMaterial({ color: 0x2a2722 });
+      const metal = new THREE.MeshLambertMaterial({ color: 0x8b8578 });
 
-      const belt = new THREE.Mesh(
-        new THREE.BoxGeometry(1.25, 0.06, 0.62),
-        new THREE.MeshLambertMaterial({ color: 0x111827 })
-      );
-      belt.position.set(-0.22, 0.94, 0);
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.86, 0.9), counterBody);
+      counter.position.set(0, 0.47, 0);
+      g.add(counter);
 
-      const scannerScreen = new THREE.Mesh(
-        new THREE.BoxGeometry(0.36, 0.34, 0.28),
-        new THREE.MeshLambertMaterial({ color: isBroken ? 0x7f1d1d : 0x22c55e })
-      );
-      scannerScreen.position.set(0.62, 1.1, -0.12);
+      const kick = new THREE.Mesh(new THREE.BoxGeometry(1.83, 0.12, 0.88), darkTrim);
+      kick.position.set(0, 0.08, 0);
+      const topPlate = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.05, 0.94), metal);
+      topPlate.position.set(0, 0.925, 0);
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.05, 0.6), new THREE.MeshLambertMaterial({ color: 0x1c1a17 }));
+      belt.position.set(-0.32, 0.955, 0.02);
+      const beltRail = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.66), metal);
+      beltRail.position.set(-0.32, 0.94, 0.02);
 
-      g.add(counter, belt, scannerScreen);
+      // Scanner tower
+      const scannerBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.26), darkTrim);
+      scannerBase.position.set(0.34, 1.05, 0.02);
+      const scannerGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(0.26, 0.02, 0.16),
+        new THREE.MeshBasicMaterial({ color: isBroken ? 0x8a3b30 : 0x9fb98a })
+      );
+      scannerGlass.position.set(0.34, 1.16, 0.02);
+      scannerGlass.rotation.x = -0.25;
+
+      // POS monitor facing the cashier
+      const posStand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.05), darkTrim);
+      posStand.position.set(0.62, 1.05, -0.28);
+      const posHead = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.05), darkTrim);
+      posHead.position.set(0.62, 1.26, -0.28);
+      const posScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.29, 0.19),
+        new THREE.MeshBasicMaterial({ color: isBroken ? 0x8a3b30 : 0xcbb27e })
+      );
+      posScreen.position.set(0.62, 1.26, -0.252);
+      posScreen.material.toneMapped = false;
+
+      // Card terminal
+      const terminal = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.08), darkTrim);
+      terminal.position.set(0.14, 1.02, -0.3);
+      terminal.rotation.x = -0.3;
+
+      // Cash drawer front
+      const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 0.04), metal);
+      drawer.position.set(-0.42, 0.62, 0.46);
+      const drawerHandle = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.03), darkTrim);
+      drawerHandle.position.set(-0.42, 0.62, 0.49);
+
+      g.add(kick, topPlate, beltRail, belt, scannerBase, scannerGlass, posStand, posHead, posScreen, terminal, drawer, drawerHandle);
     } else if (fix.type === 'rack') {
-      const rack = new THREE.Mesh(
-        new THREE.BoxGeometry(1.85, 1.95, 0.85),
-        new THREE.MeshLambertMaterial({ color: 0xb45309, wireframe: false })
-      );
-      rack.position.set(0, 0.97, 0);
-      g.add(rack);
+      const woodMat = new THREE.MeshLambertMaterial({ color: isBroken ? 0x6b5a4a : 0x8a6647 });
+      const beamMat = new THREE.MeshLambertMaterial({ color: 0x3d3229 });
+      const backPanel = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.9, 0.05), new THREE.MeshLambertMaterial({ color: 0x6f5237 }));
+      backPanel.position.set(0, 0.97, -0.4);
+      g.add(backPanel);
+      const postGeo = new THREE.BoxGeometry(0.08, 1.95, 0.06);
+      [-0.87, 0.87].forEach((x) => {
+        const post = new THREE.Mesh(postGeo, beamMat);
+        post.position.set(x, 0.98, 0.38);
+        g.add(post);
+      });
+      for (let tier = 0; tier < 3; tier++) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.08, 0.82), woodMat);
+        beam.position.set(0, 0.18 + tier * 0.62, 0);
+        g.add(beam);
+      }
     } else if (fix.type === 'trashbin') {
       const bin = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.35, 0.28, 0.85, 10),
-        new THREE.MeshLambertMaterial({ color: 0x0f766e })
+        new THREE.CylinderGeometry(0.34, 0.29, 0.82, 14),
+        new THREE.MeshLambertMaterial({ color: isBroken ? 0x5a5a55 : 0x53665c })
       );
-      bin.position.set(0, 0.42, 0);
-      g.add(bin);
+      bin.position.set(0, 0.41, 0);
+      const lid = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.36, 0.06, 14),
+        new THREE.MeshLambertMaterial({ color: 0x2f3a33 })
+      );
+      lid.position.set(0, 0.84, 0);
+      g.add(bin, lid);
     }
 
     // Render stocked product items visually on shelf/fridge
@@ -629,27 +865,27 @@ export class StoreWorld3D {
       badgeTitle = ru ? '🔧 СЛОМАНО' : '🔧 BROKEN';
       badgeSub = ru ? 'Удерживайте ремонт' : 'Hold to repair';
       bg = '#7f1d1d';
-      border = '#f87171';
+      border = '#d98b74';
     } else if (fix.type === 'shelf' || fix.type === 'fridge') {
       if (fix.productId && fix.qty > 0) {
         const prod = PRODUCTS.find((p) => p.id === fix.productId);
         const price = this.state.prices[fix.productId] || prod?.marketPrice || 0;
         badgeTitle = `${prod?.icon || ''} ${fix.qty}/24`;
         badgeSub = `$${price.toFixed(2)}`;
-        border = '#38bdf8';
+        border = '#bfae8f';
       } else {
         badgeTitle = fix.type === 'fridge' ? (ru ? '❄️ Пусто' : '❄️ Empty') : ru ? '🗄️ Пусто' : '🗄️ Empty';
         badgeSub = ru ? 'Нужна выкладка' : 'Needs stock';
-        border = '#94a3b8';
+        border = '#8b8274';
       }
     } else if (fix.type === 'register') {
       badgeTitle = ru ? '📠 КАССА' : '📠 REGISTER';
       badgeSub = ru ? 'Оплата' : 'Checkout';
       bg = '#0f172a';
-      border = '#22c55e';
+      border = '#93a87c';
     } else if (fix.type === 'rack') {
       badgeTitle = `📦 Склад (${(fix.boxes || []).length}/6)`;
-      border = '#f59e0b';
+      border = '#c9a76a';
     }
 
     if (badgeTitle) {
@@ -659,8 +895,8 @@ export class StoreWorld3D {
         })
       );
       sp.name = 'badge';
-      sp.scale.set(1.05, 0.4, 1);
-      sp.position.set(0, 2.15, 0);
+      sp.scale.set(0.8, 0.31, 1);
+      sp.position.set(0, 2.18, 0);
       g.add(sp);
     }
 
@@ -697,73 +933,85 @@ export class StoreWorld3D {
     for (const m of this.state.messes) {
       const g = new THREE.Group();
       if (m.kind === 'trash') {
-        const carton = new THREE.Mesh(
-          new THREE.BoxGeometry(0.44, 0.34, 0.44),
-          new THREE.MeshLambertMaterial({ color: 0xc69760 })
-        );
-        carton.position.y = 0.17;
-        carton.rotation.y = 0.35;
-        const can = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.07, 0.07, 0.16, 8),
-          new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
-        );
-        can.position.set(0.32, 0.08, 0.1);
-        const crumpled = new THREE.Mesh(
-          new THREE.SphereGeometry(0.09, 7, 6),
-          new THREE.MeshLambertMaterial({ color: 0xe7e5e4 })
-        );
-        crumpled.position.set(-0.3, 0.07, -0.06);
-        g.add(carton, can, crumpled);
+        const paperMat = new THREE.MeshLambertMaterial({ color: 0xd9d2c4 });
+        const bagMat = new THREE.MeshLambertMaterial({ color: 0x55504a });
+        const bag = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3, 0), bagMat);
+        bag.position.y = 0.22;
+        const crumple = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), paperMat);
+        crumple.position.set(0.3, 0.1, 0.14);
+        const crumple2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 0), paperMat);
+        crumple2.position.set(-0.26, 0.08, 0.2);
+        const canMat = new THREE.MeshLambertMaterial({ color: 0xa8624a });
+        const can = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 10), canMat);
+        can.rotation.z = Math.PI / 2;
+        can.position.set(0.14, 0.07, -0.28);
+        g.add(bag, crumple, crumple2, can);
       } else if (m.kind === 'dirt') {
-        const puddle = new THREE.Mesh(
-          new THREE.CircleGeometry(0.68, 12),
-          new THREE.MeshBasicMaterial({ color: 0x5c4033 })
-        );
+        const stainMat = new THREE.MeshLambertMaterial({ color: 0x7a6a56, transparent: true, opacity: 0.5 });
+        const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.62, 16), stainMat);
         puddle.rotation.x = -Math.PI / 2;
-        puddle.position.y = 0.025;
-        g.add(puddle);
+        puddle.position.y = 0.028;
+        const puddle2 = new THREE.Mesh(new THREE.CircleGeometry(0.28, 12), stainMat);
+        puddle2.rotation.x = -Math.PI / 2;
+        puddle2.position.set(0.42, 0.027, -0.3);
+        g.add(puddle, puddle2);
       } else if (m.kind === 'cart') {
-        const basket = new THREE.Mesh(
-          new THREE.BoxGeometry(0.65, 0.5, 0.92),
-          new THREE.MeshLambertMaterial({ color: 0xdc2626, wireframe: false })
-        );
-        basket.position.y = 0.52;
-        basket.rotation.y = 0.4;
-        g.add(basket);
+        const chromeMat = new THREE.MeshLambertMaterial({ color: 0x9a958a });
+        const basketMat = new THREE.MeshLambertMaterial({ color: 0x8f8b80 });
+        const cart = new THREE.Group();
+        const basket = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.42, 0.88), basketMat);
+        basket.position.y = 0.62;
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.05, 0.05), chromeMat);
+        handle.position.set(0, 0.95, -0.44);
+        const wheelGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10);
+        [[-0.26, 0.36], [0.26, 0.36], [-0.26, -0.36], [0.26, -0.36]].forEach(([x, z]) => {
+          const wheel = new THREE.Mesh(wheelGeo, chromeMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(x, 0.07, z);
+          cart.add(wheel);
+        });
+        cart.add(basket, handle);
+        cart.rotation.y = 0.4;
+        g.add(cart);
       } else if (m.kind === 'window') {
-        const shardMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
-        const shardA = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.03), shardMat);
-        shardA.position.y = 1.7;
-        shardA.rotation.z = 0.7;
-        const shardB = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.045, 0.03), shardMat);
-        shardB.position.y = 1.7;
-        shardB.rotation.z = -0.55;
-        g.add(shardA, shardB);
+        const shardMat = new THREE.MeshBasicMaterial({ color: 0xdfe6e4, transparent: true, opacity: 0.55 });
+        const shardA = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.02), shardMat);
+        shardA.position.set(0.1, 1.62, 0.02);
+        shardA.rotation.z = 0.62;
+        const shardB = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.02), shardMat);
+        shardB.position.set(-0.12, 1.42, 0.02);
+        shardB.rotation.z = -0.4;
+        const shardC = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.02), shardMat);
+        shardC.position.set(0.22, 1.24, 0.02);
+        shardC.rotation.z = -0.95;
+        g.add(shardA, shardB, shardC);
       } else if (m.kind === 'light') {
         const bulb = new THREE.Mesh(
-          new THREE.BoxGeometry(0.42, 0.08, 0.22),
-          new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+          new THREE.BoxGeometry(0.36, 0.05, 0.16),
+          new THREE.MeshBasicMaterial({ color: 0xe8d8a8 })
         );
-        bulb.position.y = 3.25;
+        bulb.position.y = 3.2;
+        bulb.rotation.z = 0.08;
         g.add(bulb);
       }
 
+      const ruTag = this.state.lang !== 'en';
       const tagMap = {
-        trash: ['🗑️ Мусор', 'Убрать'],
-        dirt: ['🧽 Грязь', 'Вымыть'],
-        cart: ['🛒 Тележка', 'На базу'],
-        window: ['🪟 Трещина окна', 'Починить'],
-        light: ['💡 Лампа искрит', 'Починить']
+        trash: [ruTag ? 'Мусор' : 'Trash', ruTag ? 'Убрать' : 'Clear'],
+        dirt: [ruTag ? 'Грязь' : 'Dirt', ruTag ? 'Вымыть' : 'Mop'],
+        cart: [ruTag ? 'Тележка' : 'Cart', ruTag ? 'Убрать' : 'Return'],
+        window: [ruTag ? 'Окно' : 'Window', ruTag ? 'Починить' : 'Repair'],
+        light: [ruTag ? 'Лампа' : 'Light', ruTag ? 'Починить' : 'Repair']
       };
       const [t1, t2] = tagMap[m.kind] || ['!', ''];
       const sp = new THREE.Sprite(
         new THREE.SpriteMaterial({
-          map: this.makeBadgeTexture(t1, t2, '#451a03', '#fb923c')
+          map: this.makeBadgeTexture(t1, t2, '#211d19', '#cf9a6a')
         })
       );
       sp.name = 'badge';
-      sp.scale.set(0.95, 0.36, 1);
-      sp.position.y = m.kind === 'light' ? 2.7 : 1.05;
+      sp.scale.set(0.66, 0.25, 1);
+      sp.position.y = m.kind === 'light' ? 2.55 : 0.95;
       g.add(sp);
 
       g.position.set(m.x, 0, m.z);
@@ -793,13 +1041,13 @@ export class StoreWorld3D {
             `📦 ${prod?.icon || ''} ×${b.qty}`,
             prod?.name[this.state.lang] || b.productId,
             '#292524',
-            '#fbbf24'
+            '#c9a76a'
           )
         })
       );
       sp.name = 'badge';
-      sp.scale.set(1.05, 0.4, 1);
-      sp.position.y = 0.78;
+      sp.scale.set(0.86, 0.33, 1);
+      sp.position.y = 0.8;
       g.add(sp);
 
       g.position.set(b.x, 0, b.z);
@@ -862,12 +1110,34 @@ export class StoreWorld3D {
       );
       head.position.y = 1.44;
 
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.215, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.MeshLambertMaterial({ color: 0x4a3b2c })
+      );
+      hair.position.y = 1.47;
+
+      const armGeo = new THREE.CylinderGeometry(0.045, 0.04, 0.6, 6);
+      const armMat = new THREE.MeshLambertMaterial({ color: shirtColor });
+      const armL = new THREE.Mesh(armGeo, armMat);
+      armL.position.set(-0.25, 0.82, 0);
+      armL.rotation.z = 0.12;
+      const armR = new THREE.Mesh(armGeo, armMat);
+      armR.position.set(0.25, 0.82, 0);
+      armR.rotation.z = -0.12;
+
+      const shoeGeo = new THREE.BoxGeometry(0.16, 0.08, 0.26);
+      const shoeMat = new THREE.MeshLambertMaterial({ color: 0x26221d });
+      const shoeL = new THREE.Mesh(shoeGeo, shoeMat);
+      shoeL.position.set(-0.1, 0.04, 0.04);
+      const shoeR = new THREE.Mesh(shoeGeo, shoeMat);
+      shoeR.position.set(0.1, 0.04, 0.04);
+
       const bubble = new THREE.Sprite(new THREE.SpriteMaterial());
-      bubble.scale.set(1.25, 0.46, 1);
+      bubble.scale.set(0.92, 0.35, 1);
       bubble.position.y = 1.98;
       bubble.name = 'bubble';
 
-      g.add(legs, torso, head, bubble);
+      g.add(legs, torso, head, hair, armL, armR, shoeL, shoeR, bubble);
       this.npcGroup.add(g);
       this.npcMeshes.set(id, g);
     }
@@ -908,21 +1178,25 @@ export class StoreWorld3D {
     const mins = this.state.timeMinutes;
     // Daylight 08:00 (480) -> Dusk 19:00 (1140) -> Night 21:00 (1260)
     const t = Math.max(0, Math.min(1, (mins - 960) / 280));
-    const skyDay = new THREE.Color(0x88b9e6);
-    const skyNight = new THREE.Color(0x0f172a);
+    const skyDay = new THREE.Color(0xd2d9d6);
+    const skyNight = new THREE.Color(0x1b1d1f);
     const currentSky = skyDay.clone().lerp(skyNight, t);
-    this.scene.background.copy(currentSky);
+    if (this.scene.background && this.scene.background.copy) this.scene.background.copy(currentSky);
     this.scene.fog.color.copy(currentSky);
+    if (this.skyDome) {
+      const domeTint = new THREE.Color(0xffffff).lerp(new THREE.Color(0x2b2f33), t);
+      this.skyDome.material.color.copy(domeTint);
+    }
 
-    this.sunLight.intensity = 1.05 * (1 - t * 0.82);
-    this.ambientLight.intensity = 0.72 - t * 0.28;
+    this.sunLight.intensity = 1.15 * (1 - t * 0.85);
+    this.ambientLight.intensity = 0.62 - t * 0.24;
 
     // Broken ceiling light flickers until repaired!
     const hasBrokenLight = this.state.messes.some((m) => m.kind === 'light');
     if (hasBrokenLight) {
-      this.storeInteriorLight.intensity = Math.random() < 0.08 ? 0.2 : 0.82;
+      this.storeInteriorLight.intensity = Math.random() < 0.08 ? 0.2 : 0.66;
     } else {
-      this.storeInteriorLight.intensity = 1.1;
+      this.storeInteriorLight.intensity = 0.78;
     }
   }
 
@@ -1059,10 +1333,6 @@ export class StoreWorld3D {
     if (this.targetRing.visible) {
       const s = 1 + Math.sin(performance.now() * 0.008) * 0.08;
       this.targetRing.scale.set(s, s, s);
-    }
-    if (this.pcScreenMat) {
-      const p = 1 + Math.sin(performance.now() * 0.0016) * 0.08;
-      this.pcScreenMat.color.setScalar(p);
     }
     this.playerMarker.visible = this.layoutMode || this.state.settings.cameraMode === 'iso';
     this.playerMarker.position.x = this.playerPos.x;

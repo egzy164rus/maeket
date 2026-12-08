@@ -21,72 +21,97 @@
   <!-- Right-Half Touch Camera Swipe Zone -->
   <div id="camera-look-zone"></div>
 
-  <!-- Main Landscape HUD (Section 5.1) -->
+  <!-- Main Landscape HUD -->
   <div id="hud-layer">
     <div id="hud-topbar">
-    <!-- Top Left: Minimap + Store Restoration Progress -->
-    <div id="hud-top-left" class="hud-interactive">
-      <div id="minimap-box" title="Store Radar">
-        <canvas id="minimap-canvas" width="108" height="82"></canvas>
+      <!-- Top left: minimap + current objective -->
+      <div id="hud-top-left" class="hud-interactive">
+        <div id="minimap-box" title="Карта магазина">
+          <canvas id="minimap-canvas" width="108" height="82"></canvas>
+        </div>
+        <div id="quest-card">
+          <h4 id="lbl-quest-title">Восстановление</h4>
+          <div id="quest-list"></div>
+        </div>
       </div>
-      <div id="quest-card">
-        <h4 id="lbl-quest-title">Восстановление магазина</h4>
-        <div id="quest-list"></div>
+
+      <!-- Top center: live stats -->
+      <div id="hud-top-center">
+        <div class="stat-chip">
+          <span class="lbl" id="lbl-budget-head">БЮДЖЕТ</span>
+          <span class="val money" id="hud-money">$650.00</span>
+        </div>
+        <i class="stat-div"></i>
+        <div class="stat-chip">
+          <span class="lbl" id="lbl-rep-head">РЕПУТАЦИЯ</span>
+          <span class="val rep" id="hud-rep">★ 25</span>
+        </div>
+        <i class="stat-div"></i>
+        <div class="stat-chip">
+          <span class="lbl" id="hud-day-lbl">День 1</span>
+          <span class="val clock" id="hud-clock">08:00</span>
+        </div>
+        <div class="stat-chip fps-chip" title="FPS">
+          <span class="val" id="hud-fps">60</span>
+        </div>
+      </div>
+
+      <!-- Top right: help + settings -->
+      <div id="hud-top-right" class="hud-interactive">
+        <button id="btn-open-tutorial" class="icon-btn" title="Обучение" aria-label="Обучение">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.7c0 1.6-2.4 1.9-2.4 3.4"/><path d="M12 17.1v.1"/></svg>
+        </button>
+        <button id="btn-open-settings" class="icon-btn" title="Настройки" aria-label="Настройки">
+          <svg viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 12h2M10 12h10M4 17h10M18 17h2"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+        </button>
       </div>
     </div>
 
-    <!-- Top Center: Core Touch Controls -->
-    <div id="hud-top-center" class="hud-interactive">
-      <button id="btn-toggle-store" class="pill-btn success">Открыть</button>
-      <button id="btn-open-pc" class="pill-btn">Управление</button>
-      <button id="btn-layout-mode" class="pill-btn">Планировка</button>
-      <button id="btn-go-cashier" class="pill-btn amber">Касса <span id="badge-queue-count">0</span></button>
-      <button id="btn-end-shift" class="pill-btn danger" style="display:none;">Смена</button>
-      <button id="btn-open-tutorial" class="pill-btn" title="Обучение" aria-label="Обучение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
-      <button id="btn-open-settings" class="pill-btn" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-    </div>
-
-    <!-- Top Right: Money, Reputation, Day/Time, FPS -->
-    <div id="hud-top-right">
-      <div class="stat-chip">
-        <span class="lbl" id="lbl-budget-head">БЮДЖЕТ</span>
-        <span class="val money" id="hud-money">$650.00</span>
-      </div>
-      <div class="stat-chip">
-        <span class="lbl" id="lbl-rep-head">РЕПУТАЦИЯ</span>
-        <span class="val rep" id="hud-rep">★ 25</span>
-      </div>
-      <div class="stat-chip">
-        <span class="lbl" id="hud-day-lbl">ДЕНЬ 1</span>
-        <span class="val clock" id="hud-clock">08:00</span>
-      </div>
-      <div class="stat-chip" style="display:none;" title="FPS">
-        <span class="lbl">FPS</span>
-        <span class="val" id="hud-fps" style="font-size:13px;color:#cbd5e1;">60</span>
-      </div>
-    </div>
-    </div>
-
-    <!-- Center Aim Reticle -->
+    <!-- Center aim reticle -->
     <div id="reticle"></div>
 
-    <!-- Bottom Left Quarter: Virtual Joystick -->
+    <!-- Bottom left: virtual joystick -->
     <div id="joystick-zone" class="hud-interactive">
       <div id="joystick-knob"></div>
     </div>
 
-    <!-- Bottom Right Quarter: Contextual Actions (Clean, Repair, Pick Box, Stock, Open PC, Register) -->
+    <!-- Bottom right: contextual actions -->
     <div id="context-actions" class="hud-interactive"></div>
+
+    <!-- Bottom center: shop actions -->
+    <div id="hud-dock" class="hud-interactive">
+      <button id="btn-toggle-store" class="dock-btn" title="Открыть магазин">
+        <svg viewBox="0 0 24 24"><path d="M12 3.5v7.5"/><path d="M7.7 6.7a7 7 0 1 0 8.6 0"/></svg>
+        <span class="btn-label">Открыть</span>
+      </button>
+      <button id="btn-go-cashier" class="dock-btn till" title="Касса">
+        <svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-1.7-3 1.7-3-1.7-3 1.7z"/><path d="M9.5 8h5M9.5 12h5"/></svg>
+        <span class="btn-label">Касса</span>
+        <span id="badge-queue-count" class="zero">0</span>
+      </button>
+      <button id="btn-open-pc" class="dock-btn" title="Компьютер магазина">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>
+        <span class="btn-label">ПК</span>
+      </button>
+      <button id="btn-layout-mode" class="dock-btn" title="Планировка">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg>
+        <span class="btn-label">План</span>
+      </button>
+      <button id="btn-end-shift" class="dock-btn shift" title="Смена" style="display:none;">
+        <svg viewBox="0 0 24 24"><path d="M20.5 14.3A8.2 8.2 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8z"/></svg>
+        <span class="btn-label">Смена</span>
+      </button>
+    </div>
   </div>
 
   <!-- Layout Mode Bottom Toolbar (Grid Drag & Drop, 2-Finger Rotate, Pinch Zoom) -->
   <div id="layout-toolbar">
     <div>
-      <div id="lbl-layout-title" style="font-weight:800;font-size:14px;color:#38bdf8;">Режим планировки (Сетка 1×1м)</div>
+      <div id="lbl-layout-title" style="font-weight:800;font-size:14px;color:#38bdf8;">Планировка · сетка 1×1 м</div>
       <div id="lbl-layout-hint" style="font-size:11.5px;color:#cbd5e1;">Перетаскивайте мебель • Вращайте 2 пальцами • Щипок для зума</div>
     </div>
-    <button id="btn-rotate-fixture" class="pill-btn amber">↻ 90°</button>
-    <button id="btn-pack-fixture" class="pill-btn">📦 На склад</button>
+    <button id="btn-rotate-fixture" class="pill-btn amber">Поворот</button>
+    <button id="btn-pack-fixture" class="pill-btn">На склад</button>
     <button id="btn-zoom-in" class="pill-btn">＋</button>
     <button id="btn-zoom-out" class="pill-btn">－</button>
     <button id="btn-exit-layout" class="pill-btn success">✓ Готово</button>
@@ -98,7 +123,7 @@
   <div id="cashier-overlay">
     <div id="cashier-header">
       <div style="display:flex;align-items:center;gap:12px;">
-        <span style="font-weight:900;font-size:16px;color:#4ade80;" id="lbl-cashier-title">📠 КАССА #1</span>
+        <span style="font-weight:900;font-size:16px;color:#4ade80;" id="lbl-cashier-title">Касса №1</span>
         <span id="cashier-customer-badge" style="font-size:13px;color:#e2e8f0;background:#334155;padding:4px 10px;border-radius:8px;">Ожидание покупателя...</span>
       </div>
       <div style="display:flex;align-items:center;gap:12px;">
@@ -117,7 +142,7 @@
         <div id="scanner-pad">
           <div id="scanner-progress"></div>
           <div style="position:relative;z-index:2;font-weight:900;font-size:15px;color:#f8fafc;" id="lbl-scanner-btn">
-            🔴 СКАНЕР (Удерживайте палец)
+            Сканер · удерживайте
           </div>
           <div style="position:relative;z-index:2;font-size:11.5px;color:#cbd5e1;" id="scanner-current-item">
             Положите товар с ленты
@@ -162,10 +187,10 @@
 
     <!-- BOTTOM BAR: Print Receipt | Reset | Next | Leave -->
     <div id="cashier-footer">
-      <button id="btn-cashier-receipt" class="pill-btn success">🧾 Выдать чек</button>
-      <button id="btn-cashier-reset" class="pill-btn amber">↺ Сброс лотка / Терминала</button>
-      <button id="btn-cashier-next" class="pill-btn primary">Следующий ➔</button>
-      <button id="btn-cashier-leave" class="pill-btn danger">✕ Отойти от кассы</button>
+      <button id="btn-cashier-receipt" class="pill-btn success">Выдать чек</button>
+      <button id="btn-cashier-reset" class="pill-btn amber">Сбросить лоток</button>
+      <button id="btn-cashier-next" class="pill-btn primary">Следующий</button>
+      <button id="btn-cashier-leave" class="pill-btn danger">Отойти от кассы</button>
     </div>
   </div>
 
@@ -173,7 +198,7 @@
   <div id="pc-modal" class="modal-backdrop">
     <div class="modal-window">
       <div class="modal-header">
-        <div style="font-weight:900;font-size:16px;color:#38bdf8;" id="lbl-pc-title">💻 Управление супермаркетом (MarketOS v1.7.3)</div>
+        <div style="font-weight:900;font-size:16px;color:#38bdf8;" id="lbl-pc-title">MarketOS · Управление магазином</div>
         <div style="display:flex;align-items:center;gap:12px;">
           <span style="font-weight:800;color:#4ade80;" id="pc-money-display">$650.00</span>
           <button id="btn-close-pc" class="pill-btn danger" style="min-height:40px;padding:0 12px;">✕</button>
@@ -188,7 +213,7 @@
   <div id="eod-modal" class="modal-backdrop">
     <div class="modal-window" style="max-width:540px;height:auto;max-height:90vh;">
       <div class="modal-header">
-        <div style="font-weight:900;font-size:17px;color:#fbbf24;" id="lbl-eod-title">📊 Отчёт по итогам смены</div>
+        <div style="font-weight:900;font-size:17px;color:#fbbf24;" id="lbl-eod-title">Отчёт по итогам смены</div>
       </div>
       <div class="modal-body" id="eod-body"></div>
     </div>
@@ -198,7 +223,7 @@
   <div id="settings-modal" class="modal-backdrop">
     <div class="modal-window" style="max-width:620px;height:auto;max-height:90vh;">
       <div class="modal-header">
-        <div style="font-weight:900;font-size:16px;color:#38bdf8;" id="lbl-settings-title">⚙️ Настройки и Управление</div>
+        <div style="font-weight:900;font-size:16px;color:#38bdf8;" id="lbl-settings-title">Настройки</div>
         <button id="btn-close-settings" class="pill-btn danger" style="min-height:40px;">✕</button>
       </div>
       <div class="modal-body" id="settings-body"></div>
@@ -209,7 +234,7 @@
   <div id="tutorial-modal" class="modal-backdrop">
     <div class="modal-window" style="max-width:660px;height:auto;max-height:90vh;">
       <div class="modal-header">
-        <div style="font-weight:900;font-size:16px;color:#4ade80;" id="lbl-tut-title">🎓 Обучение</div>
+        <div style="font-weight:900;font-size:16px;color:#4ade80;" id="lbl-tut-title">Обучение</div>
         <button id="btn-close-tutorial" class="pill-btn danger" style="min-height:40px;">✕</button>
       </div>
       <div class="modal-body" id="tutorial-body"></div>

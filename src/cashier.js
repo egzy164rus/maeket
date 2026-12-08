@@ -62,7 +62,7 @@ export class CashierController {
     this.customerSig = '';
     this.scanProgress = 0;
     $('cashier-overlay').classList.add('active');
-    $('lbl-cashier-title').textContent = `📠 ${this.t('cashierTitle')}`;
+    $('lbl-cashier-title').textContent = this.t('cashierTitle');
     sfx.drawerOpen();
     this.forceRender();
   }
@@ -126,7 +126,7 @@ export class CashierController {
     const cd = cust.checkoutData;
     if (cd.paymentMethod === 'cash') {
       area.innerHTML = `
-        <div id="tender-banner" style="font-weight:800;font-size:14px;color:#fbbf24;"></div>
+        <div id="tender-banner" class="tender-banner"></div>
         <div class="denom-grid" id="denom-grid">
           ${DENOMINATIONS.map(
             (d) =>
@@ -136,7 +136,7 @@ export class CashierController {
         <div id="change-tray">
           <div class="mini-note" id="tray-hint">${this.t('trayDropHint')}</div>
           <div id="tray-tokens"></div>
-          <div id="tray-sum" style="font-weight:900;"></div>
+          <div id="tray-sum" class="tray-sum"></div>
         </div>`;
     } else {
       const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'OK'];
@@ -157,7 +157,7 @@ export class CashierController {
     const belt = $('conveyor-belt');
     const items = cd.beltItems.filter((it) => !it.scanned);
     if (!items.length) {
-      belt.innerHTML = `<div class="mini-note" style="color:#86efac;font-weight:800;padding:8px;">${this.L('Лента пуста — все товары отсканированы', 'Belt clear — all items scanned')}</div>`;
+      belt.innerHTML = `<div class="mini-note" style="padding:8px;">${this.L('Лента пуста — все товары отсканированы', 'Belt clear — all items scanned')}</div>`;
       return;
     }
     belt.innerHTML = items
@@ -236,7 +236,7 @@ export class CashierController {
           const p = PRODUCTS.find((x) => x.id === it.productId);
           const name = p?.name[this.state.lang] || it.productId;
           if (!it.scanned) {
-            return `<div class="rcpt-row" style="color:#94a3b8"><span>···· ${p?.icon || ''} ${name}</span><span></span></div>`;
+            return `<div class="rcpt-row pending"><span>${p?.icon || ''} ${name}</span><span>—</span></div>`;
           }
           return `<div class="rcpt-row"><span>${p?.icon || ''} ${name}</span><span>${formatMoney(it.priceCents)}</span></div>`;
         })
@@ -277,12 +277,12 @@ export class CashierController {
       const tray = $('change-tray');
       if (tray) {
         tray.classList.toggle('exact-match', ready && given === due);
-        tray.style.borderColor = given > due ? '#ef4444' : '';
+        tray.style.borderColor = given > due ? 'rgba(217,139,116,0.7)' : '';
       }
       const sum = $('tray-sum');
       if (sum) {
         const diff = given - due;
-        sum.style.color = diff === 0 ? '#4ade80' : diff > 0 ? '#f87171' : '#fbbf24';
+        sum.style.color = diff === 0 ? '#a9c77f' : diff > 0 ? '#d98b74' : '#cdb489';
         sum.textContent =
           diff === 0
             ? this.L('Точная сдача', 'Exact change')

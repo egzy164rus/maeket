@@ -434,7 +434,7 @@ class Game {
           duration: repair ? 1.6 : mess.kind === 'cart' ? 1.35 : 1.05,
           cls: 'warn',
           label: repair
-            ? `${this.t('actRepair')} ${mess.kind === 'window' ? '🪟' : '💡'} (${formatMoney(cost)})`
+            ? `${this.t('actRepair')} · ${formatMoney(cost)}`
             : mess.kind === 'dirt'
               ? this.t('actMopDirt')
               : mess.kind === 'cart'
@@ -459,7 +459,7 @@ class Game {
           hold: true,
           duration: 1.7,
           cls: 'warn',
-          label: `${this.t('actRepair')} (${formatMoney(cost)})`
+          label: `${this.t('actRepair')} · ${formatMoney(cost)}`
         });
       }
       const box = this.nearest(this.state.looseBoxes, 1.6, (b) => b.x, (b) => b.z);
@@ -919,23 +919,29 @@ class Game {
 
   refreshHud() {
     $('hud-money').textContent = formatMoney(this.state.moneyCents);
-    $('hud-money').style.color = this.state.moneyCents < 0 ? '#f87171' : '#4ade80';
+    $('hud-money').style.color = this.state.moneyCents < 0 ? '#ff9a86' : '';
     $('hud-rep').textContent = `★ ${Math.round(this.state.reputation)}`;
     $('hud-day-lbl').textContent = `${this.t('day')} ${this.state.day}`;
-    $('hud-clock').textContent = formatTime(this.state.timeMinutes) + (this.state.storeOpen ? '' : this.L(' · подг.', ' · prep'));
+    $('hud-clock').textContent = formatTime(this.state.timeMinutes);
     const q = this.sim.countQueue();
     const badge = $('badge-queue-count');
-    if (badge) badge.textContent = String(q);
+    if (badge) {
+      badge.textContent = String(q);
+      badge.classList.toggle('zero', q === 0);
+    }
+    $('btn-go-cashier').classList.toggle('has-queue', q > 0);
     $('pc-money-display').textContent = formatMoney(this.state.moneyCents);
     const openBtn = $('btn-toggle-store');
     openBtn.style.display = this.state.isNight ? 'none' : '';
-    openBtn.textContent = this.state.storeOpen ? this.L('Закрыть', 'Close') : this.L('Открыть', 'Open');
+    const openLbl = openBtn.querySelector('.btn-label');
+    if (openLbl) openLbl.textContent = this.state.storeOpen ? this.L('Закрыть', 'Close') : this.L('Открыть', 'Open');
     openBtn.title = this.state.storeOpen ? this.t('closeStoreBtn') : this.t('openStoreBtn');
     openBtn.classList.toggle('success', !this.state.storeOpen);
     openBtn.classList.toggle('danger', !!this.state.storeOpen);
     const endBtn = $('btn-end-shift');
     endBtn.style.display = '';
-    endBtn.textContent = this.state.isNight ? this.L('Новый день', 'Next day') : this.L('Смена', 'End shift');
+    const endLbl = endBtn.querySelector('.btn-label');
+    if (endLbl) endLbl.textContent = this.state.isNight ? this.L('Новый день', 'Next day') : this.L('Смена', 'End shift');
     endBtn.title = this.state.isNight ? this.t('nextDayBtn') : this.t('endDayBtn');
     const chip = $('carry-chip');
     if (this.state.carriedBox) {
@@ -1003,41 +1009,42 @@ class Game {
       y: ((z - minZ) / (maxZ - minZ)) * h
     });
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = '#14110e';
     ctx.fillRect(0, 0, w, h);
     const a = px(-b.halfX, -b.halfZ);
     const c = px(b.halfX, b.halfZ);
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = 'rgba(246, 241, 232, 0.07)';
     ctx.fillRect(a.x, a.y, c.x - a.x, c.y - a.y);
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = 'rgba(231, 194, 122, 0.35)';
+    ctx.lineWidth = 1;
     ctx.strokeRect(a.x, a.y, c.x - a.x, c.y - a.y);
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = 'rgba(231, 194, 122, 0.75)';
     for (const box of this.state.looseBoxes) {
       const p = px(box.x, box.z);
-      ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+      ctx.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4);
     }
-    ctx.fillStyle = '#fb923c';
+    ctx.fillStyle = 'rgba(255, 143, 122, 0.85)';
     for (const m of this.state.messes) {
       const p = px(m.x, m.z);
-      ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+      ctx.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4);
     }
     for (const f of this.state.fixtures) {
       const p = px(f.gx, f.gz);
-      ctx.fillStyle = f.broken ? '#ef4444' : f.type === 'register' ? '#4ade80' : '#94a3b8';
-      ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+      ctx.fillStyle = f.broken ? 'rgba(255,143,122,0.9)' : f.type === 'register' ? 'rgba(215,240,138,0.85)' : 'rgba(246,241,232,0.4)';
+      ctx.fillRect(p.x - 1.6, p.y - 1.6, 3.2, 3.2);
     }
-    ctx.fillStyle = '#60a5fa';
+    ctx.fillStyle = 'rgba(246, 241, 232, 0.55)';
     for (const cust of this.sim.customers) {
       const p = px(cust.x, cust.z);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 1.9, 0, Math.PI * 2);
       ctx.fill();
     }
     const pp = px(this.world.playerPos.x, this.world.playerPos.z);
     ctx.save();
     ctx.translate(pp.x, pp.y);
     ctx.rotate(this.world.playerYaw);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#f6f1e8';
     ctx.beginPath();
     ctx.moveTo(0, -5);
     ctx.lineTo(3.5, 4);
@@ -1052,11 +1059,14 @@ class Game {
     $('lbl-rotate-title').textContent = this.t('rotateDevice');
     $('lbl-rotate-sub').textContent = this.t('rotateSub');
     $('lbl-quest-title').textContent = this.t('questTitle');
-    $('btn-open-pc').textContent = this.L('Управление', 'Manage');
+    const pcLbl = $('btn-open-pc').querySelector('.btn-label');
+    if (pcLbl) pcLbl.textContent = this.L('ПК', 'PC');
     $('btn-open-pc').title = this.t('btnPC');
-    $('btn-layout-mode').textContent = this.L('Планировка', 'Layout');
+    const layoutLbl = $('btn-layout-mode').querySelector('.btn-label');
+    if (layoutLbl) layoutLbl.textContent = this.L('План', 'Plan');
     $('btn-layout-mode').title = this.t('btnLayout');
-    $('btn-go-cashier').innerHTML = `${this.L('Касса', 'Till')} <span id="badge-queue-count">0</span>`;
+    const tillLbl = $('btn-go-cashier').querySelector('.btn-label');
+    if (tillLbl) tillLbl.textContent = this.L('Касса', 'Till');
     $('btn-go-cashier').title = this.t('btnCashier');
     this.world.syncFixtures();
     this.world.syncMesses();
@@ -1067,12 +1077,12 @@ class Game {
     $('lbl-rep-head').textContent = this.t('reputation');
     $('lbl-layout-title').textContent = this.t('layoutModeTitle');
     $('lbl-layout-hint').textContent = this.t('layoutHint');
-    $('btn-rotate-fixture').textContent = `↻ ${this.t('btnRotate')}`;
-    $('btn-pack-fixture').textContent = `📦 ${this.t('btnStoreItem')}`;
-    $('btn-exit-layout').textContent = `✓ ${this.t('btnExitLayout')}`;
-    $('lbl-cashier-title').textContent = `📠 ${this.t('cashierTitle')}`;
+    $('btn-rotate-fixture').textContent = this.t('btnRotate');
+    $('btn-pack-fixture').textContent = this.t('btnStoreItem');
+    $('btn-exit-layout').textContent = this.t('btnExitLayout');
+    $('lbl-cashier-title').textContent = this.t('cashierTitle');
     $('lbl-belt-hint').textContent = this.t('beltHint');
-    $('lbl-scanner-btn').textContent = `🔴 ${this.t('scannerHold')}`;
+    $('lbl-scanner-btn').textContent = this.t('scannerHold');
     $('lbl-receipt-title').textContent = this.t('receiptTitle');
     $('lbl-total').textContent = this.t('totalLabel');
     $('lbl-paid').textContent = this.t('paidLabel');
@@ -1082,9 +1092,9 @@ class Game {
     $('btn-cashier-reset').textContent = this.t('btnResetTray');
     $('btn-cashier-next').textContent = this.t('btnNextCustomer');
     $('btn-cashier-leave').textContent = this.t('btnLeaveCashier');
-    $('lbl-pc-title').textContent = `💻 ${this.t('pcTitle')}`;
-    $('lbl-settings-title').textContent = `⚙️ ${this.t('settingsTitle')}`;
-    $('lbl-tut-title').textContent = `🎓 ${this.t('tutTitle')}`;
+    $('lbl-pc-title').textContent = this.t('pcTitle');
+    $('lbl-settings-title').textContent = this.t('settingsTitle');
+    $('lbl-tut-title').textContent = this.t('tutTitle');
     $('lbl-eod-title').textContent = `📊 ${this.t('eodTitle')}`;
     this.questSig = '';
     this.ctxSig = '';
@@ -1229,7 +1239,7 @@ class Game {
       <div class="catalog-grid">${cards}</div>
       <div class="cart-panel" id="cart-drop">
         <div>
-          <div style="font-weight:900;margin-bottom:8px;">${this.t('cartTitle')}</div>
+          <div class="cart-title">${this.t('cartTitle')}</div>
           <div class="mini-note" style="margin-bottom:8px;">${this.L('Тап или перетащите карточку в корзину. Коробки приедут на парковку.', 'Tap or drag a card into the cart. Boxes arrive on the sidewalk.')}</div>
           ${lines || `<div class="mini-note">${this.L('Корзина пуста', 'Cart is empty')}</div>`}
         </div>

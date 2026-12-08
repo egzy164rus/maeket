@@ -506,7 +506,7 @@ export class SimulationManager {
       if (status === 'high') this.adjustReputation(0.4);
       this.world.syncFixtures();
     } else {
-      c.bubble = `💸 ${prod.icon}`;
+      c.bubble = this.L('Кража!', 'Theft!');
       if (status === 'none') this.adjustReputation(-1);
     }
 
