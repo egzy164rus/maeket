@@ -925,17 +925,17 @@ class Game {
     $('hud-clock').textContent = formatTime(this.state.timeMinutes) + (this.state.storeOpen ? '' : this.L(' · подг.', ' · prep'));
     const q = this.sim.countQueue();
     const badge = $('badge-queue-count');
-    if (badge) badge.textContent = `(${q})`;
+    if (badge) badge.textContent = String(q);
     $('pc-money-display').textContent = formatMoney(this.state.moneyCents);
     const openBtn = $('btn-toggle-store');
     openBtn.style.display = this.state.isNight ? 'none' : '';
-    openBtn.textContent = this.state.storeOpen ? this.L('🔴 Закрыть', '🔴 Close') : this.L('🟢 Открыть', '🟢 Open');
+    openBtn.textContent = this.state.storeOpen ? this.L('Закрыть', 'Close') : this.L('Открыть', 'Open');
     openBtn.title = this.state.storeOpen ? this.t('closeStoreBtn') : this.t('openStoreBtn');
     openBtn.classList.toggle('success', !this.state.storeOpen);
     openBtn.classList.toggle('danger', !!this.state.storeOpen);
     const endBtn = $('btn-end-shift');
     endBtn.style.display = '';
-    endBtn.textContent = this.state.isNight ? this.L('☀️ День', '☀️ Day') : this.L('🌙 Смена', '🌙 Shift');
+    endBtn.textContent = this.state.isNight ? this.L('Новый день', 'Next day') : this.L('Смена', 'End shift');
     endBtn.title = this.state.isNight ? this.t('nextDayBtn') : this.t('endDayBtn');
     const chip = $('carry-chip');
     if (this.state.carriedBox) {
@@ -1052,11 +1052,11 @@ class Game {
     $('lbl-rotate-title').textContent = this.t('rotateDevice');
     $('lbl-rotate-sub').textContent = this.t('rotateSub');
     $('lbl-quest-title').textContent = this.t('questTitle');
-    $('btn-open-pc').textContent = this.L('💻 ПК', '💻 PC');
+    $('btn-open-pc').textContent = this.L('Управление', 'Manage');
     $('btn-open-pc').title = this.t('btnPC');
-    $('btn-layout-mode').textContent = this.L('📐 Сетка', '📐 Grid');
+    $('btn-layout-mode').textContent = this.L('Планировка', 'Layout');
     $('btn-layout-mode').title = this.t('btnLayout');
-    $('btn-go-cashier').innerHTML = `📠 ${this.L('Касса', 'Till')} <span id="badge-queue-count">(0)</span>`;
+    $('btn-go-cashier').innerHTML = `${this.L('Касса', 'Till')} <span id="badge-queue-count">0</span>`;
     $('btn-go-cashier').title = this.t('btnCashier');
     this.world.syncFixtures();
     this.world.syncMesses();

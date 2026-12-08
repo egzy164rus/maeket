@@ -110,7 +110,7 @@ export class StoreWorld3D {
 
     this.targetRing = new THREE.Mesh(
       new THREE.RingGeometry(0.42, 0.58, 28),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      new THREE.MeshBasicMaterial({ color: 0xe7c27a, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
     );
     this.targetRing.rotation.x = -Math.PI / 2;
     this.targetRing.position.y = 0.045;
@@ -168,14 +168,14 @@ export class StoreWorld3D {
     c.width = 256;
     c.height = 96;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = bgColor;
+    ctx.fillStyle = 'rgba(18, 16, 14, 0.92)';
     ctx.strokeStyle = borderColor;
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(4, 4, 248, 88, 16);
+      ctx.roundRect(6, 10, 244, 76, 22);
     } else {
-      ctx.rect(4, 4, 248, 88);
+      ctx.rect(6, 10, 244, 76);
     }
     ctx.fill();
     ctx.stroke();
@@ -189,7 +189,7 @@ export class StoreWorld3D {
       }
       return size;
     };
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#f6f1e8';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     fit(text, 228, 28, 'bold');
