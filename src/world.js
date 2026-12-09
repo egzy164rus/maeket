@@ -856,18 +856,16 @@ export class StoreWorld3D {
     } else if (fix.type === 'rack') {
       const metal = new THREE.MeshLambertMaterial({ color: isBroken ? 0x6a6258 : 0x3e3b36 });
       const board = new THREE.MeshLambertMaterial({ color: isBroken ? 0x8a7b68 : 0xd7c7ae });
-      const postGeo = new THREE.BoxGeometry(0.06, 1.9, 0.06);
-      for (const [x, z] of [[-0.84, -0.3], [0.84, -0.3], [-0.84, 0.3], [0.84, 0.3]]) {
+      const postGeo = new THREE.BoxGeometry(0.07, 1.92, 0.07);
+      for (const [x, z] of [[-0.82, -0.32], [0.82, -0.32], [-0.82, 0.32], [0.82, 0.32]]) {
         const post = new THREE.Mesh(postGeo, metal);
-        post.position.set(x, 0.95, z);
+        post.position.set(x, 0.96, z);
         g.add(post);
       }
       for (let tier = 0; tier < 3; tier++) {
-        const beam = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.055, 0.66), board);
-        beam.position.set(0, 0.28 + tier * 0.58, 0);
-        const lip = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.035, 0.025), metal);
-        lip.position.set(0, 0.31 + tier * 0.58, 0.32);
-        g.add(beam, lip);
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.72), board);
+        beam.position.set(0, 0.32 + tier * 0.56, 0);
+        g.add(beam);
       }
     } else if (fix.type === 'trashbin') {
       const bin = new THREE.Mesh(
@@ -951,8 +949,9 @@ export class StoreWorld3D {
         })
       );
       sp.name = 'badge';
-      sp.scale.set(0.8, 0.31, 1);
-      sp.position.set(0, 2.18, 0);
+      sp.scale.set(0.62, 0.24, 1);
+      sp.position.set(0, 2.05, 0);
+      sp.material.depthTest = false;
       g.add(sp);
     }
 
@@ -1374,10 +1373,10 @@ export class StoreWorld3D {
       const dz = z - this.playerPos.z;
       const dist = Math.hypot(dx, dz);
       const ahead = dx * fx + dz * fz;
-      badge.visible = showAll || (dist > 1.7 && dist < limit && ahead > 0.15);
+      badge.visible = showAll || (dist > 2.6 && dist < limit && ahead > 0.2);
       if (!badge.visible) return;
-      const s = showAll ? 1 : Math.min(0.95, 0.42 + dist * 0.08);
-      badge.scale.set(s * 1.2, s * 0.44, 1);
+      const s = showAll ? 0.7 : Math.min(0.72, 0.34 + dist * 0.05);
+      badge.scale.set(s * 0.85, s * 0.32, 1);
     };
     for (const [id, mesh] of this.fixtureMeshes) {
       const fix = this.state.fixtures.find((f) => f.id === id);
