@@ -157,7 +157,7 @@ export function loadGameState() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || parsed.version !== '1.7.3') return null;
+    if (!parsed || parsed.version !== '1.7.3' || !Array.isArray(parsed.fixtures) || parsed.fixtures.length === 0) return null;
     const base = createInitialState();
     return {
       ...base,

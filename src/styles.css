@@ -91,6 +91,10 @@ button, input { font-family: inherit; }
   padding: 24px;
 }
 
+#portrait-guard.dismissed {
+  display: none !important;
+}
+
 @media (orientation: portrait) and (max-width: 760px) {
   #portrait-guard { display: flex; }
 }

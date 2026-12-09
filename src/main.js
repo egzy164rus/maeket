@@ -54,6 +54,12 @@ const EMPTY_DAILY = () => ({
 
 class Game {
   constructor() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('reset') || params.has('clear')) {
+        clearGameState();
+      }
+    } catch (_) {}
     this.state = loadGameState() || createInitialState();
     this.state.dailyStats = { ...EMPTY_DAILY(), ...(this.state.dailyStats || {}) };
     this.canvas = $('game-canvas');
@@ -164,6 +170,10 @@ class Game {
     $('hud-dock')?.addEventListener('pointerdown', (e) => e.stopPropagation());
     $('hud-topbar')?.addEventListener('pointerdown', (e) => e.stopPropagation());
     $('layout-toolbar')?.addEventListener('pointerdown', (e) => e.stopPropagation());
+    $('btn-ignore-portrait')?.addEventListener('click', () => {
+      const g = $('portrait-guard');
+      if (g) g.classList.add('dismissed');
+    });
 
     $('context-actions').addEventListener('pointerdown', (e) => {
       const btn = e.target.closest('.ctx-btn');
