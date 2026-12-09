@@ -107,15 +107,17 @@
 
   <!-- Layout Mode Bottom Toolbar (Grid Drag & Drop, 2-Finger Rotate, Pinch Zoom) -->
   <div id="layout-toolbar">
-    <div id="layout-text">
-      <div id="lbl-layout-title" style="font-weight:800;font-size:14px;color:#38bdf8;">Планировка · сетка 1×1 м</div>
-      <div id="lbl-layout-hint" style="font-size:11.5px;color:#cbd5e1;">Перетаскивайте мебель • Вращайте 2 пальцами • Щипок для зума</div>
+    <div class="layout-info">
+      <span id="lbl-layout-title">План</span>
+      <span id="lbl-layout-hint">Тащите мебель</span>
     </div>
-    <button id="btn-rotate-fixture" class="pill-btn amber">Поворот</button>
-    <button id="btn-pack-fixture" class="pill-btn">На склад</button>
-    <button id="btn-zoom-in" class="pill-btn">＋</button>
-    <button id="btn-zoom-out" class="pill-btn">－</button>
-    <button id="btn-exit-layout" class="pill-btn success">✓ Готово</button>
+    <div class="layout-actions">
+      <button id="btn-rotate-fixture" class="pill-btn amber">⟳ 90°</button>
+      <button id="btn-pack-fixture" class="pill-btn">Склад</button>
+      <button id="btn-zoom-in" class="pill-btn zoom-btn" title="Приблизить">＋</button>
+      <button id="btn-zoom-out" class="pill-btn zoom-btn" title="Отдалить">－</button>
+      <button id="btn-exit-layout" class="pill-btn success">✓ Готово</button>
+    </div>
   </div>
 
   <!-- =======================================================================

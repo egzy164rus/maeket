@@ -161,6 +161,10 @@ class Game {
       this.world.layoutZoom = Math.min(30, this.world.layoutZoom + 2);
     });
 
+    $('hud-dock')?.addEventListener('pointerdown', (e) => e.stopPropagation());
+    $('hud-topbar')?.addEventListener('pointerdown', (e) => e.stopPropagation());
+    $('layout-toolbar')?.addEventListener('pointerdown', (e) => e.stopPropagation());
+
     $('context-actions').addEventListener('pointerdown', (e) => {
       const btn = e.target.closest('.ctx-btn');
       if (!btn) return;
@@ -972,8 +976,8 @@ class Game {
       const f = this.state.fixtures.find((x) => x.id === this.world.selectedFixtureId);
       const name = f
         ? FIXTURE_CATALOG.find((c) => c.type === f.type)?.name[this.state.lang] || f.type
-        : this.L('ничего не выбрано', 'nothing selected');
-      $('lbl-layout-hint').textContent = `${this.t('layoutHint')} · ${name}`;
+        : '';
+      $('lbl-layout-hint').textContent = name || this.t('layoutHint');
     }
     this.renderQuest();
   }

@@ -510,51 +510,96 @@ body.layout-on #touch-field { pointer-events: none; }
 
 #layout-toolbar {
   position: fixed;
-  bottom: 12px;
+  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
-  background: rgba(17, 15, 13, 0.84);
-  border: 1px solid rgba(246, 236, 220, 0.12);
-  border-radius: 999px;
-  padding: 5px 6px;
+  background: rgba(17, 15, 13, 0.88);
+  border: 1px solid rgba(246, 236, 220, 0.14);
+  border-radius: 12px;
+  padding: 4px 8px;
   display: none;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(16px);
   white-space: nowrap;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(14px);
+  height: 38px;
+  max-height: 38px;
+  box-sizing: border-box;
 }
+
 #layout-toolbar.active { display: flex; }
 
-#layout-text { min-width: 0; max-width: 150px; padding: 0 6px 0 10px; }
+.layout-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.15;
+  padding-right: 6px;
+  border-right: 1px solid rgba(246, 236, 220, 0.12);
+}
 
 #lbl-layout-title {
-  font-weight: 600 !important;
-  font-size: 11px !important;
-  color: var(--text) !important;
-  letter-spacing: 0.06em;
+  font-weight: 700 !important;
+  font-size: 10.5px !important;
+  color: #38bdf8 !important;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 #lbl-layout-hint {
   font-size: 10px !important;
   color: var(--muted) !important;
-  white-space: nowrap;
+  max-width: 110px;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 140px;
+  white-space: nowrap;
+}
+
+.layout-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 #layout-toolbar .pill-btn {
-  min-height: 32px;
-  padding: 0 10px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
   font-size: 11px;
-  border-radius: 999px;
-  white-space: nowrap;
+  font-weight: 600;
+  border-radius: 7px;
   color: var(--text);
-  background: rgba(246, 241, 232, 0.06);
-  border: 1px solid rgba(246, 236, 220, 0.1);
+  background: rgba(246, 241, 232, 0.08);
+  border: 1px solid rgba(246, 236, 220, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#layout-toolbar .pill-btn:active {
+  transform: scale(0.96);
+}
+
+#layout-toolbar .pill-btn.amber {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
+#layout-toolbar .pill-btn.success {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #4ade80;
+}
+
+#layout-toolbar .pill-btn.zoom-btn {
+  min-width: 26px;
+  padding: 0 6px;
+  font-size: 13px;
 }
 
 body.layout-on #hud-dock { display: none; }
@@ -1311,7 +1356,8 @@ body.layout-on #camera-look-zone {
   #context-actions { right: 12px; bottom: 12px; gap: 5px; }
   .ctx-btn { width: 58px; height: 58px; min-width: 58px; min-height: 58px; max-width: 58px; padding: 0; border-radius: 50%; }
   .ctx-btn svg { width: 14px; height: 14px; }
-  #layout-toolbar { bottom: 10px; }
+  #layout-toolbar { bottom: 8px; height: 36px; max-height: 36px; }
+  #layout-toolbar .pill-btn { height: 26px; min-height: 26px; font-size: 10px; padding: 0 6px; }
   #toast-container { top: 58px; }
   #badge-queue-count { right: 4px; top: 2px; }
 }

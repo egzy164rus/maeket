@@ -21,8 +21,24 @@ export class TouchControls {
     this.lookLastY = 0;
     this.lastPinchDist = null;
     this.lastTwist = null;
-    this.layoutMode = false;
+    this._layoutMode = false;
     this._bind();
+  }
+
+  get layoutMode() {
+    return this._layoutMode;
+  }
+
+  set layoutMode(val) {
+    this._layoutMode = Boolean(val);
+    if (this._layoutMode) {
+      this.joyPointer = null;
+      this.lookPointer = null;
+      this.joyVec.x = 0;
+      this.joyVec.y = 0;
+      if (this.knob) this.knob.style.transform = 'translate(0px, 0px)';
+      if (this.joystick) this.joystick.classList.remove('active');
+    }
   }
 
   get pointerCount() {
@@ -33,45 +49,47 @@ export class TouchControls {
     this.touchField = document.getElementById('touch-field');
     if (this.touchField) {
       this.touchField.addEventListener('pointerdown', (e) => {
-        if (this.layoutMode) return;
-        if (e.button != null && e.button !== 0) return;
-        const onLeft = e.clientX < window.innerWidth * 0.5;
-        if (onLeft) {
-          if (this.joyPointer != null) return;
-          e.preventDefault();
-          try {
-            this.touchField.setPointerCapture(e.pointerId);
-          } catch (_) {}
-          this.joyPointer = e.pointerId;
-          this._track(e, 'joy');
-          this._placeJoy(e.clientX, e.clientY);
-          this._updateJoy(e);
+        if (this._layoutMode) return;
+        if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
+        e.preventDefault();
+        try {
+          this.touchField.setPointerCapture(e.pointerId);
+        } catch (_) {}
+
+        // Left half of screen: movement stick only.
+        // Right half of screen: camera swipe look only.
+        const isLeft = e.clientX < window.innerWidth * 0.5 && e.button !== 2;
+        if (isLeft) {
+          if (this.joyPointer == null) {
+            this.joyPointer = e.pointerId;
+            this._track(e, 'joy');
+            this._placeJoy(e.clientX, e.clientY);
+            this._updateJoy(e);
+          }
         } else {
-          if (this.lookPointer != null) return;
-          e.preventDefault();
-          try {
-            this.touchField.setPointerCapture(e.pointerId);
-          } catch (_) {}
           this._track(e, 'world');
-          this.lookPointer = e.pointerId;
-          this.lookLastX = e.clientX;
-          this.lookLastY = e.clientY;
+          if (this.lookPointer == null) {
+            this.lookPointer = e.pointerId;
+            this.lookLastX = e.clientX;
+            this.lookLastY = e.clientY;
+          }
         }
       });
     }
 
     const beginLook = (e) => {
       this._track(e, 'world');
-      if (this.layoutMode) return;
+      if (this._layoutMode) return;
       if (e.button != null && e.button !== 0 && e.button !== 2) return;
-      if (this.lookPointer == null) {
+      const isRight = e.clientX >= window.innerWidth * 0.5 || e.button === 2;
+      if (isRight && this.lookPointer == null) {
         this.lookPointer = e.pointerId;
         this.lookLastX = e.clientX;
         this.lookLastY = e.clientY;
       }
     };
-    this.lookZone.addEventListener('pointerdown', beginLook);
-    this.canvas.addEventListener('pointerdown', beginLook);
+    if (this.lookZone) this.lookZone.addEventListener('pointerdown', beginLook);
+    if (this.canvas) this.canvas.addEventListener('pointerdown', beginLook);
 
     window.addEventListener('pointermove', (e) => {
       const tracked = this.pointers.get(e.pointerId);
@@ -80,13 +98,13 @@ export class TouchControls {
         tracked.y = e.clientY;
       }
       if (e.pointerId === this.joyPointer) this._updateJoy(e);
-      if (e.pointerId === this.lookPointer && !this.layoutMode) {
+      if (e.pointerId === this.lookPointer && !this._layoutMode) {
         this.lookDX += e.clientX - this.lookLastX;
         this.lookDY += e.clientY - this.lookLastY;
         this.lookLastX = e.clientX;
         this.lookLastY = e.clientY;
       }
-      if (this.layoutMode) this._updateGestures();
+      if (this._layoutMode) this._updateGestures();
     });
 
     const endPointer = (e) => {
@@ -94,12 +112,12 @@ export class TouchControls {
         this.joyPointer = null;
         this.joyVec.x = 0;
         this.joyVec.y = 0;
-        this.knob.style.transform = 'translate(0px, 0px)';
-        this.joystick.classList.remove('active');
+        if (this.knob) this.knob.style.transform = 'translate(0px, 0px)';
+        if (this.joystick) this.joystick.classList.remove('active');
       }
       if (e.pointerId === this.lookPointer) this.lookPointer = null;
       this.pointers.delete(e.pointerId);
-      if (this.layoutMode) this._updateGestures();
+      if (this._layoutMode) this._updateGestures();
     };
     window.addEventListener('pointerup', endPointer);
     window.addEventListener('pointercancel', endPointer);
@@ -141,9 +159,16 @@ export class TouchControls {
 
   _placeJoy(x, y) {
     const size = 108;
+    const r = size / 2;
+    const minX = r + 8;
+    const maxX = Math.max(minX, (window.innerWidth * 0.5) - r - 6);
+    const minY = r + 8;
+    const maxY = Math.max(minY, window.innerHeight - r - 6);
+    const px = Math.max(minX, Math.min(maxX, x));
+    const py = Math.max(minY, Math.min(maxY, y));
     this.joystick.classList.add('active');
-    this.joystick.style.left = `${x - size / 2}px`;
-    this.joystick.style.top = `${y - size / 2}px`;
+    this.joystick.style.left = `${px - r}px`;
+    this.joystick.style.top = `${py - r}px`;
   }
 
   _updateJoy(e) {
