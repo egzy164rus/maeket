@@ -34,22 +34,28 @@ export class TouchControls {
     if (this.touchField) {
       this.touchField.addEventListener('pointerdown', (e) => {
         if (this.layoutMode) return;
-        e.preventDefault();
-        try {
-          this.touchField.setPointerCapture(e.pointerId);
-        } catch (_) {}
-        if (this.joyPointer == null) {
+        if (e.button != null && e.button !== 0) return;
+        const onLeft = e.clientX < window.innerWidth * 0.5;
+        if (onLeft) {
+          if (this.joyPointer != null) return;
+          e.preventDefault();
+          try {
+            this.touchField.setPointerCapture(e.pointerId);
+          } catch (_) {}
           this.joyPointer = e.pointerId;
           this._track(e, 'joy');
           this._placeJoy(e.clientX, e.clientY);
           this._updateJoy(e);
         } else {
+          if (this.lookPointer != null) return;
+          e.preventDefault();
+          try {
+            this.touchField.setPointerCapture(e.pointerId);
+          } catch (_) {}
           this._track(e, 'world');
-          if (this.lookPointer == null) {
-            this.lookPointer = e.pointerId;
-            this.lookLastX = e.clientX;
-            this.lookLastY = e.clientY;
-          }
+          this.lookPointer = e.pointerId;
+          this.lookLastX = e.clientX;
+          this.lookLastY = e.clientY;
         }
       });
     }
