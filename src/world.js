@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PRODUCTS, COSMETIC_THEMES } from './data.js';
-import { getStoreBounds } from './state.js';
+import { getStoreBounds, ensureFixtureSlots, fixtureTotalQty, FIXTURE_CAPACITY } from './state.js';
 
 export class StoreWorld3D {
   constructor(canvas, state) {
@@ -807,26 +807,35 @@ export class StoreWorld3D {
       }
     } else if (fix.type === 'fridge') {
       const shellMat = new THREE.MeshLambertMaterial({ color: isBroken ? 0xb7b9b3 : 0xd7d9d3 });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.88, 2.02, 0.86), shellMat);
-      body.position.set(0, 1.02, 0);
+      // Open-front carcass built from panels so stock inside stays visible through the glass.
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.88, 2.02, 0.08), shellMat);
+      back.position.set(0, 1.02, -0.39);
+      const left = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.02, 0.86), shellMat);
+      left.position.set(-0.9, 1.02, 0);
+      const right = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.02, 0.86), shellMat);
+      right.position.set(0.9, 1.02, 0);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.1, 0.86), shellMat);
+      top.position.set(0, 1.98, 0);
+      const bottom = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.14, 0.86), shellMat);
+      bottom.position.set(0, 0.08, 0);
       const glassFront = new THREE.Mesh(
         new THREE.BoxGeometry(1.7, 1.7, 0.03),
         new THREE.MeshLambertMaterial({
           color: isBroken ? 0x6e787c : 0x9eb8c4,
           transparent: true,
-          opacity: isBroken ? 0.45 : 0.34
+          opacity: isBroken ? 0.45 : 0.28
         })
       );
       glassFront.position.set(0, 1.08, 0.44);
       const innerBack = new THREE.Mesh(
         new THREE.BoxGeometry(1.66, 1.66, 0.02),
-        new THREE.MeshLambertMaterial({ color: isBroken ? 0x5c5c56 : 0xdcded6 })
+        new THREE.MeshLambertMaterial({ color: isBroken ? 0x5c5c56 : 0xe8eae2 })
       );
-      innerBack.position.set(0, 1.08, 0.35);
+      innerBack.position.set(0, 1.08, -0.33);
       const shelfBars = new THREE.Group();
       for (let i = 0; i < 3; i++) {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.6), new THREE.MeshLambertMaterial({ color: 0x8f948d }));
-        bar.position.set(0, 0.55 + i * 0.52, 0.12);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.62), new THREE.MeshLambertMaterial({ color: 0x8f948d }));
+        bar.position.set(0, 0.55 + i * 0.52, 0.02);
         shelfBars.add(bar);
       }
       const handle = new THREE.Mesh(
@@ -841,7 +850,7 @@ export class StoreWorld3D {
       sideSeam.position.set(0.94, 1.08, 0.28);
       const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.16, 0.06), new THREE.MeshLambertMaterial({ color: 0x3a3c38 }));
       frameTop.position.set(0, 1.95, 0.44);
-      g.add(body, innerBack, shelfBars, glassFront, handle, sideSeam, frameTop);
+      g.add(back, left, right, top, bottom, innerBack, shelfBars, glassFront, handle, sideSeam, frameTop);
     } else if (fix.type === 'register') {
       const counterBody = new THREE.MeshLambertMaterial({ color: isBroken ? 0x6b635a : 0xd9d2c4 });
       const darkTrim = new THREE.MeshLambertMaterial({ color: 0x2a2722 });
@@ -922,32 +931,63 @@ export class StoreWorld3D {
       g.add(bin, lid);
     }
 
-    // Render stocked product items visually on shelf/fridge
-    if ((fix.type === 'shelf' || fix.type === 'fridge') && fix.productId && fix.qty > 0 && !isBroken) {
-      const prod = PRODUCTS.find((p) => p.id === fix.productId);
-      if (prod) {
-        const per = 5;
-        const tiers = fix.type === 'fridge' ? [1, 0, 2] : [2, 1, 3, 0];
-        const maxShown = Math.min(per * tiers.length, fix.qty);
-        const spacing = 0.3;
-        for (let i = 0; i < maxShown; i++) {
-          const row = Math.floor(i / per);
-          const col = i % per;
-          const inRow = Math.min(per, maxShown - row * per);
-          const tier = tiers[row];
+    // Render stocked product items visually on shelf/fridge (one kind per tier)
+    if ((fix.type === 'shelf' || fix.type === 'fridge') && !isBroken) {
+      const slots = ensureFixtureSlots(fix).filter((s) => s.qty > 0);
+      const tiers = fix.type === 'fridge' ? [1, 0, 2] : [2, 1, 3, 0];
+      const per = 5;
+      const spacing = 0.3;
+      const isFridge = fix.type === 'fridge';
+      const placeRow = (prod, tier, count) => {
+        const shown = Math.min(per, count);
+        const top = isFridge ? 0.565 + tier * 0.52 : 0.315 + tier * 0.42;
+        for (let col = 0; col < shown; col++) {
           const item = this.makeProductPiece(prod);
-          const top = fix.type === 'fridge' ? 0.565 + tier * 0.52 : 0.315 + tier * 0.42;
-          const x = -((inRow - 1) * spacing) / 2 + col * spacing;
-          item.position.set(x, top - this.pieceBottom(prod.shape) + 0.004, fix.type === 'fridge' ? 0.06 : 0.08);
+          const x = -((shown - 1) * spacing) / 2 + col * spacing;
+          item.position.set(x, top - this.pieceBottom(prod.shape) + 0.004, isFridge ? 0.06 : 0.08);
           g.add(item);
         }
-        if (fix.type === 'shelf' && maxShown > 0) {
-          const price = this.state.prices?.[prod.id] ?? prod.marketPrice;
-          const title = prod.name?.[this.state.lang] || prod.name?.ru || '';
-          const tag = this.makeShelfTag(title, `$${Number(price).toFixed(2)}`);
-          tag.position.set(0, 0.30 + tiers[0] * 0.42, 0.378);
-          g.add(tag);
+      };
+      const placeTag = (prod, tier) => {
+        if (fix.type !== 'shelf') return;
+        const price = this.state.prices?.[prod.id] ?? prod.marketPrice;
+        const title = prod.name?.[this.state.lang] || prod.name?.ru || '';
+        const tag = this.makeShelfTag(title, `$${Number(price).toFixed(2)}`);
+        tag.position.set(0, 0.30 + tier * 0.42, 0.378);
+        g.add(tag);
+      };
+      if (slots.length === 1) {
+        const prod = PRODUCTS.find((p) => p.id === slots[0].productId);
+        if (prod) {
+          // Single kind spreads across tiers so the shelf looks full.
+          const maxShown = Math.min(per * tiers.length, slots[0].qty);
+          for (let i = 0; i < maxShown; i++) {
+            const row = Math.floor(i / per);
+            const col = i % per;
+            const inRow = Math.min(per, maxShown - row * per);
+            const tier = tiers[row];
+            const item = this.makeProductPiece(prod);
+            const top = isFridge ? 0.565 + tier * 0.52 : 0.315 + tier * 0.42;
+            const x = -((inRow - 1) * spacing) / 2 + col * spacing;
+            item.position.set(x, top - this.pieceBottom(prod.shape) + 0.004, isFridge ? 0.06 : 0.08);
+            g.add(item);
+          }
+          if (!isFridge && maxShown > 0) {
+            const price = this.state.prices?.[prod.id] ?? prod.marketPrice;
+            const title = prod.name?.[this.state.lang] || prod.name?.ru || '';
+            const tag = this.makeShelfTag(title, `$${Number(price).toFixed(2)}`);
+            tag.position.set(0, 0.30 + tiers[0] * 0.42, 0.378);
+            g.add(tag);
+          }
         }
+      } else {
+        slots.forEach((s, idx) => {
+          const prod = PRODUCTS.find((p) => p.id === s.productId);
+          if (!prod) return;
+          const tier = tiers[idx % tiers.length];
+          placeRow(prod, tier, s.qty);
+          placeTag(prod, tier);
+        });
       }
     }
 
@@ -977,11 +1017,22 @@ export class StoreWorld3D {
       bg = '#7f1d1d';
       border = '#d98b74';
     } else if (fix.type === 'shelf' || fix.type === 'fridge') {
-      if (fix.productId && fix.qty > 0) {
-        const prod = PRODUCTS.find((p) => p.id === fix.productId);
-        const price = this.state.prices[fix.productId] || prod?.marketPrice || 0;
-        badgeTitle = `${prod?.icon || ''} ${fix.qty}/24`;
-        badgeSub = `$${price.toFixed(2)}`;
+      const slots = ensureFixtureSlots(fix).filter((s) => s.qty > 0);
+      const total = fixtureTotalQty(fix);
+      if (slots.length > 0 && total > 0) {
+        if (slots.length === 1) {
+          const prod = PRODUCTS.find((p) => p.id === slots[0].productId);
+          const price = this.state.prices[slots[0].productId] || prod?.marketPrice || 0;
+          badgeTitle = `${prod?.icon || ''} ${total}/${FIXTURE_CAPACITY}`;
+          badgeSub = `$${price.toFixed(2)}`;
+        } else {
+          const icons = slots
+            .slice(0, 4)
+            .map((s) => PRODUCTS.find((p) => p.id === s.productId)?.icon || '•')
+            .join('');
+          badgeTitle = `${icons} ${total}/${FIXTURE_CAPACITY}`;
+          badgeSub = ru ? `${slots.length} вида` : `${slots.length} kinds`;
+        }
         border = '#bfae8f';
       } else {
         badgeTitle = ru ? 'Пусто' : 'Empty';

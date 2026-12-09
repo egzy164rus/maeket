@@ -1,5 +1,13 @@
 import { PRODUCTS } from './data.js';
-import { computeDemandFactor, getStoreBounds } from './state.js';
+import {
+  computeDemandFactor,
+  getStoreBounds,
+  ensureFixtureSlots,
+  fixtureTotalQty,
+  fixtureSlotLimit,
+  syncFixtureLegacy,
+  FIXTURE_CAPACITY
+} from './state.js';
 import { sfx } from './audio.js';
 
 const SHIRT_PALETTE = [0x3b82f6, 0xef4444, 0x8b5cf6, 0x10b981, 0xf59e0b, 0xec4899, 0x06b6d4];
@@ -445,7 +453,10 @@ export class SimulationManager {
 
     const prodId = c.shoppingList[c.listIdx];
     const matchingFixture = this.state.fixtures.find(
-      (f) => !f.broken && (f.type === 'shelf' || f.type === 'fridge') && f.productId === prodId && f.qty > 0
+      (f) =>
+        !f.broken &&
+        (f.type === 'shelf' || f.type === 'fridge') &&
+        ensureFixtureSlots(f).some((s) => s.productId === prodId && s.qty > 0)
     );
 
     if (matchingFixture) {
@@ -468,17 +479,16 @@ export class SimulationManager {
     const prod = PRODUCTS.find((p) => p.id === prodId);
     c.listIdx++;
 
-    const fix = this.state.fixtures.find(
-      (f) => f.id === c.targetFixtureId && !f.broken && f.productId === prodId && f.qty > 0
-    );
-    if (!fix || !prod) {
+    const fix = this.state.fixtures.find((f) => f.id === c.targetFixtureId && !f.broken);
+    const slot = fix ? ensureFixtureSlots(fix).find((s) => s.productId === prodId && s.qty > 0) : null;
+    if (!fix || !slot || !prod) {
       c.bubble = `❓ Нет ${prod?.icon || ''}`;
       this.pickNextBrowseTarget(c);
       return;
     }
 
     // Check expiration if enabled
-    if (this.state.settings.enableExpiry && fix.expiryDay && fix.expiryDay < this.state.day) {
+    if (this.state.settings.enableExpiry && slot.expiryDay && slot.expiryDay < this.state.day) {
       c.bubble = this.L('🤢 Просрочка!', '🤢 Expired!');
       this.adjustReputation(-3);
       this.pickNextBrowseTarget(c);
@@ -491,17 +501,18 @@ export class SimulationManager {
     const buyProb = Math.min(1.0, factor * 0.92);
 
     if (Math.random() <= buyProb) {
-      const takeQty = status === 'high' && fix.qty >= 2 && Math.random() < 0.4 ? 2 : 1;
+      const takeQty = status === 'high' && slot.qty >= 2 && Math.random() < 0.4 ? 2 : 1;
       for (let k = 0; k < takeQty; k++) {
-        fix.qty--;
+        slot.qty--;
         c.basket.push({
           productId: prodId,
           priceCents: Math.round(yourPrice * 100)
         });
       }
-      if (fix.qty <= 0) {
-        fix.qty = 0;
+      if (slot.qty <= 0) {
+        fix.slots = fix.slots.filter((s) => s !== slot);
       }
+      syncFixtureLegacy(fix);
       c.bubble = `${prod.icon} +${takeQty}`;
       if (status === 'high') this.adjustReputation(0.4);
       this.world.syncFixtures();
@@ -606,29 +617,27 @@ export class SimulationManager {
     }
   }
 
+  shelfAccepts(f, prod) {
+    if (!f || f.broken || f.type !== prod.storage) return false;
+    const slots = ensureFixtureSlots(f);
+    if (fixtureTotalQty(f) >= FIXTURE_CAPACITY) return false;
+    if (slots.some((s) => s.productId === prod.id)) return true;
+    return slots.length < fixtureSlotLimit(f);
+  }
+
   findRestockCandidate() {
     for (const lb of this.state.looseBoxes) {
       if (lb.qty <= 0) continue;
       const prod = PRODUCTS.find((p) => p.id === lb.productId);
       if (!prod) continue;
-      const shelf = this.state.fixtures.find(
-        (f) =>
-          !f.broken &&
-          f.type === prod.storage &&
-          ((f.productId === prod.id && f.qty < 24) || !f.productId || f.qty === 0)
-      );
+      const shelf = this.state.fixtures.find((f) => this.shelfAccepts(f, prod));
       if (shelf) return { box: lb, fromRack: null, targetShelf: shelf };
     }
     for (const rack of this.state.fixtures.filter((f) => f.type === 'rack' && Array.isArray(f.boxes))) {
       for (const rb of rack.boxes) {
         const prod = PRODUCTS.find((p) => p.id === rb.productId);
         if (!prod) continue;
-        const shelf = this.state.fixtures.find(
-          (f) =>
-            !f.broken &&
-            f.type === prod.storage &&
-            ((f.productId === prod.id && f.qty < 24) || !f.productId || f.qty === 0)
-        );
+        const shelf = this.state.fixtures.find((f) => this.shelfAccepts(f, prod));
         if (shelf) return { box: rb, fromRack: rack, targetShelf: shelf };
       }
     }
@@ -636,11 +645,19 @@ export class SimulationManager {
   }
 
   performStaffRestock({ box, fromRack, targetShelf }) {
-    targetShelf.productId = box.productId;
-    const space = Math.max(0, 24 - (targetShelf.qty || 0));
+    const slots = ensureFixtureSlots(targetShelf);
+    let slot = slots.find((s) => s.productId === box.productId);
+    if (!slot) {
+      if (slots.length >= fixtureSlotLimit(targetShelf)) return;
+      slot = { productId: box.productId, qty: 0, expiryDay: box.expiryDay };
+      slots.push(slot);
+    }
+    const space = Math.max(0, FIXTURE_CAPACITY - fixtureTotalQty(targetShelf));
     const moved = Math.min(space, box.qty);
-    targetShelf.qty = (targetShelf.qty || 0) + moved;
-    targetShelf.expiryDay = box.expiryDay;
+    if (moved <= 0) return;
+    slot.qty += moved;
+    slot.expiryDay = box.expiryDay;
+    syncFixtureLegacy(targetShelf);
     box.qty -= moved;
 
     if (box.qty <= 0) {

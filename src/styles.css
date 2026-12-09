@@ -1279,6 +1279,13 @@ body.layout-on #hud-dock { display: none; }
   gap: 8px;
 }
 
+.shelf-row {
+  padding: 7px 2px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.shelf-row .pill-btn { min-height: 34px; }
+
 .market-split {
   display: grid;
   grid-template-columns: 1fr 250px;

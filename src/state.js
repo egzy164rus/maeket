@@ -2,6 +2,49 @@ import { PRODUCTS } from './data.js';
 
 export const SAVE_KEY = 'supermarket_sim_mobile_v173_save';
 
+// One shelf tier = one product kind. Total units per fixture stay capped at 24.
+export const FIXTURE_CAPACITY = 24;
+export const FIXTURE_SLOT_LIMIT = { shelf: 4, fridge: 3 };
+
+export function ensureFixtureSlots(f) {
+  if (!f || (f.type !== 'shelf' && f.type !== 'fridge')) return [];
+  if (!Array.isArray(f.slots)) {
+    if (f.productId && (f.qty || 0) > 0) {
+      f.slots = [{ productId: f.productId, qty: f.qty, expiryDay: f.expiryDay ?? null }];
+    } else {
+      f.slots = [];
+    }
+  } else {
+    f.slots = f.slots.filter((s) => s && s.productId && (s.qty || 0) > 0);
+  }
+  syncFixtureLegacy(f);
+  return f.slots;
+}
+
+export function fixtureTotalQty(f) {
+  if (!f) return 0;
+  if (Array.isArray(f.slots)) return f.slots.reduce((n, s) => n + (s?.qty || 0), 0);
+  return f.qty || 0;
+}
+
+export function fixtureSlotLimit(f) {
+  return FIXTURE_SLOT_LIMIT[f?.type] || 0;
+}
+
+export function syncFixtureLegacy(f) {
+  if (!f || (f.type !== 'shelf' && f.type !== 'fridge')) return;
+  const slots = Array.isArray(f.slots) ? f.slots : [];
+  const total = slots.reduce((n, s) => n + (s?.qty || 0), 0);
+  f.qty = total;
+  f.productId = slots.length === 1 ? slots[0].productId : slots[0]?.productId || null;
+  f.expiryDay = slots.length === 1 ? (slots[0].expiryDay ?? null) : null;
+}
+
+export function migrateFixtures(state) {
+  if (!state || !Array.isArray(state.fixtures)) return;
+  for (const f of state.fixtures) ensureFixtureSlots(f);
+}
+
 export function createInitialState() {
   const prices = {};
   for (const p of PRODUCTS) {
@@ -56,7 +99,8 @@ export function createInitialState() {
         broken: true, // Broken shelf
         productId: null,
         qty: 0,
-        expiryDay: null
+        expiryDay: null,
+        slots: []
       },
       {
         id: 'shelf_2',
@@ -67,7 +111,8 @@ export function createInitialState() {
         broken: false,
         productId: 'bread',
         qty: 4, // A few starter loaves
-        expiryDay: 4
+        expiryDay: 4,
+        slots: [{ productId: 'bread', qty: 4, expiryDay: 4 }]
       },
       {
         id: 'fridge_1',
@@ -78,7 +123,8 @@ export function createInitialState() {
         broken: true, // Broken refrigerator needing repair
         productId: null,
         qty: 0,
-        expiryDay: null
+        expiryDay: null,
+        slots: []
       },
       {
         id: 'rack_1',
@@ -159,7 +205,7 @@ export function loadGameState() {
     const parsed = JSON.parse(raw);
     if (!parsed || parsed.version !== '1.7.3' || !Array.isArray(parsed.fixtures) || parsed.fixtures.length === 0) return null;
     const base = createInitialState();
-    return {
+    const merged = {
       ...base,
       ...parsed,
       settings: { ...base.settings, ...(parsed.settings || {}) },
@@ -167,6 +213,8 @@ export function loadGameState() {
       lifetime: { ...base.lifetime, ...(parsed.lifetime || {}) },
       prices: { ...base.prices, ...(parsed.prices || {}) }
     };
+    migrateFixtures(merged);
+    return merged;
   } catch (_) {
     return null;
   }

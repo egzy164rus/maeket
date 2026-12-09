@@ -10,7 +10,13 @@ import {
   formatMoney,
   formatTime,
   getStoreBounds,
-  computeDemandFactor
+  computeDemandFactor,
+  ensureFixtureSlots,
+  fixtureTotalQty,
+  fixtureSlotLimit,
+  syncFixtureLegacy,
+  migrateFixtures,
+  FIXTURE_CAPACITY
 } from './state.js';
 import {
   I18N,
@@ -61,6 +67,7 @@ class Game {
       }
     } catch (_) {}
     this.state = loadGameState() || createInitialState();
+    migrateFixtures(this.state);
     this.state.dailyStats = { ...EMPTY_DAILY(), ...(this.state.dailyStats || {}) };
     this.canvas = $('game-canvas');
     this.world = new StoreWorld3D(this.canvas, this.state);
@@ -204,6 +211,15 @@ class Game {
     $('settings-body').addEventListener('input', (e) => this.onSettingsInput(e));
     $('settings-body').addEventListener('change', (e) => this.onSettingsInput(e));
     $('tutorial-body').addEventListener('click', (e) => this.onTutorialClick(e));
+    $('btn-close-shelf')?.addEventListener('click', () => this.closeShelfModal());
+    $('shelf-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'shelf-modal') this.closeShelfModal();
+    });
+    $('shelf-body')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-shelf-take]');
+      if (!btn) return;
+      this.takeBackFromShelf(this.shelfModalFixtureId, btn.dataset.shelfTake);
+    });
     $('btn-close-eod').addEventListener('click', () => this.closeEod());
     $('btn-eod-next').addEventListener('click', () => this.nextDay());
     $('eod-modal').addEventListener('click', (e) => {
@@ -326,8 +342,9 @@ class Game {
 
   isModalOpen() {
     return (
-      ['pc-modal', 'settings-modal', 'tutorial-modal', 'eod-modal'].some((id) => $(id).classList.contains('active')) ||
-      (this.adEl && this.adEl.classList.contains('active'))
+      ['pc-modal', 'settings-modal', 'tutorial-modal', 'eod-modal', 'shelf-modal'].some((id) =>
+        $(id)?.classList.contains('active')
+      ) || (this.adEl && this.adEl.classList.contains('active'))
     );
   }
 
@@ -508,6 +525,25 @@ class Game {
           label: this.L('📦 Взять коробку со стеллажа', '📦 Take box from rack')
         });
       }
+      const shelfFull = this.nearest(
+        this.state.fixtures.filter(
+          (f) => (f.type === 'shelf' || f.type === 'fridge') && !f.broken && fixtureTotalQty(f) > 0
+        ),
+        1.9,
+        (f) => f.gx,
+        (f) => f.gz
+      );
+      if (shelfFull && actions.length < 3) {
+        actions.push({
+          key: `shelf-${shelfFull.id}`,
+          type: 'shelf',
+          id: shelfFull.id,
+          x: shelfFull.gx,
+          z: shelfFull.gz,
+          hold: false,
+          label: this.t('actShelfContents')
+        });
+      }
       const reg = this.nearest(
         this.state.fixtures.filter((f) => f.type === 'register' && !f.broken),
         1.95,
@@ -563,6 +599,7 @@ class Game {
         drop: '<path d="M12 4v12"/><path d="M7 11l5 5 5-5"/>',
         discard: '<path d="M5 8h14"/><path d="M9 8V5h6v3"/><path d="M7 8l1 12h8l1-12"/>',
         cashier: '<path d="M6 4h12v16l-3-1.6L12 20l-3-1.6L6 20z"/><path d="M9 9h6M9 13h6"/>',
+        shelf: '<path d="M4 5h16M4 12h16M4 19h16"/><path d="M6 5v14M18 5v14"/>',
         pc: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M9 20h6M12 16v4"/>'
       };
       return `<svg viewBox="0 0 24 24">${paths[type] || paths.pickup}</svg>`;
@@ -618,6 +655,7 @@ class Game {
     else if (action.type === 'rackStore') this.storeOnRack(action.id);
     else if (action.type === 'rackTake') this.takeFromRack(action.id);
     else if (action.type === 'cashier') this.openCashier(action.id);
+    else if (action.type === 'shelf') this.openShelfModal(action.id);
     else if (action.type === 'pc') this.openPC();
     this.ctxSig = '';
   }
@@ -728,28 +766,59 @@ class Game {
       sfx.errorBuzz();
       return;
     }
-    if (f.productId && f.qty > 0 && f.productId !== prod.id) {
-      this.toast(this.L('На полке другой товар.', 'Shelf holds a different product.'));
+    const slots = ensureFixtureSlots(f);
+    const total = fixtureTotalQty(f);
+    const space = FIXTURE_CAPACITY - total;
+    if (space <= 0) {
+      this.toast(this.t('shelfFull'));
       sfx.errorBuzz();
       return;
     }
-    const space = 24 - (f.qty || 0);
-    if (space <= 0) {
-      this.toast(this.L('Полка заполнена (24).', 'Shelf is full (24).'));
-      return;
+    let slot = slots.find((s) => s.productId === prod.id);
+    if (!slot) {
+      if (slots.length >= fixtureSlotLimit(f)) {
+        this.toast(this.t('shelfKindsFull'));
+        sfx.errorBuzz();
+        return;
+      }
+      slot = { productId: prod.id, qty: 0, expiryDay: box.expiryDay };
+      slots.push(slot);
     }
     const moved = Math.min(space, box.qty);
-    f.productId = prod.id;
-    f.qty = (f.qty || 0) + moved;
-    f.expiryDay = box.expiryDay;
+    slot.qty += moved;
+    slot.expiryDay = box.expiryDay;
     box.qty -= moved;
     if (box.qty <= 0) this.state.carriedBox = null;
+    syncFixtureLegacy(f);
     this.state.restoration.stockedOnce = true;
     this.world.syncFixtures();
     this.world.syncBoxes();
     sfx.cleanPop();
-    this.toast(this.L(`Выложено ${moved} шт.`, `Stocked ${moved}.`));
+    const kindsNote = slots.length > 1 ? ` · ${slots.length} ${this.t('shelfKinds')}` : '';
+    this.toast(this.L(`Выложено ${moved} шт.${kindsNote}`, `Stocked ${moved}.${kindsNote}`));
     this.save(false);
+  }
+
+  takeBackFromShelf(fixtureId, productId) {
+    const f = this.state.fixtures.find((x) => x.id === fixtureId);
+    if (!f) return;
+    if (this.state.carriedBox) {
+      this.toast(this.t('shelfHandsBusy'));
+      sfx.errorBuzz();
+      return;
+    }
+    const slots = ensureFixtureSlots(f);
+    const idx = slots.findIndex((s) => s.productId === productId);
+    if (idx < 0) return;
+    const [slot] = slots.splice(idx, 1);
+    this.state.carriedBox = { productId: slot.productId, qty: slot.qty, expiryDay: slot.expiryDay ?? null };
+    syncFixtureLegacy(f);
+    this.world.syncFixtures();
+    this.world.syncBoxes();
+    sfx.billRustle();
+    this.toast(this.t('shelfTookBack'));
+    this.save(false);
+    this.renderShelfModal();
   }
 
   storeOnRack(id) {
@@ -790,7 +859,9 @@ class Game {
       if (!working) {
         this.toast(this.L('Касса сломана — покупатели не смогут оплатить.', 'Register is broken — customers cannot pay.'));
       }
-      const hasStock = this.state.fixtures.some((f) => (f.type === 'shelf' || f.type === 'fridge') && f.qty > 0);
+      const hasStock = this.state.fixtures.some(
+        (f) => (f.type === 'shelf' || f.type === 'fridge') && fixtureTotalQty(f) > 0
+      );
       if (!hasStock) {
         this.toast(this.L('Полки пусты. Закупите товар на ПК и выложите его.', 'Shelves are empty. Order stock on the PC and stock it.'));
       }
@@ -915,14 +986,17 @@ class Game {
       this.toast(this.L('Нельзя убрать последнюю кассу.', 'You must keep at least one register.'));
       return;
     }
-    if ((f.type === 'shelf' || f.type === 'fridge') && f.qty > 0 && f.productId) {
-      this.state.looseBoxes.push({
-        id: `box_pack_${Date.now()}`,
-        productId: f.productId,
-        qty: f.qty,
-        expiryDay: f.expiryDay,
-        x: f.gx,
-        z: f.gz + 1.1
+    if (f.type === 'shelf' || f.type === 'fridge') {
+      const slots = ensureFixtureSlots(f);
+      slots.forEach((s, i) => {
+        this.state.looseBoxes.push({
+          id: `box_pack_${Date.now()}_${s.productId}_${i}`,
+          productId: s.productId,
+          qty: s.qty,
+          expiryDay: s.expiryDay ?? null,
+          x: f.gx + i * 0.4,
+          z: f.gz + 1.1
+        });
       });
     }
     if (f.type === 'rack' && Array.isArray(f.boxes)) {
@@ -1134,6 +1208,7 @@ class Game {
     if ($('settings-modal').classList.contains('active')) this.renderSettings();
     if ($('tutorial-modal').classList.contains('active')) this.renderTutorial();
     if ($('eod-modal').classList.contains('active')) this.renderEod();
+    if ($('shelf-modal')?.classList.contains('active')) this.renderShelfModal();
     this.refreshHud();
   }
 
@@ -1199,6 +1274,10 @@ class Game {
       this.closeTutorial();
       return;
     }
+    if ($('shelf-modal')?.classList.contains('active')) {
+      this.closeShelfModal();
+      return;
+    }
     if (this.world.layoutMode) this.setLayout(false);
   }
 
@@ -1212,6 +1291,55 @@ class Game {
 
   closePC() {
     $('pc-modal').classList.remove('active');
+  }
+
+  openShelfModal(fixtureId) {
+    this.shelfModalFixtureId = fixtureId;
+    this.renderShelfModal();
+    $('shelf-modal').classList.add('active');
+    sfx.pinKey();
+  }
+
+  closeShelfModal() {
+    $('shelf-modal').classList.remove('active');
+    this.shelfModalFixtureId = null;
+  }
+
+  renderShelfModal() {
+    const f = this.state.fixtures.find((x) => x.id === this.shelfModalFixtureId);
+    const title = $('lbl-shelf-title');
+    if (title) title.textContent = `🗄️ ${this.t('shelfTitle')}`;
+    const closeBtn = $('btn-close-shelf');
+    if (closeBtn) closeBtn.textContent = this.L('Закрыть', 'Close');
+    const body = $('shelf-body');
+    if (!body) return;
+    if (!f) {
+      body.innerHTML = `<div class="mini-note">${this.t('shelfEmpty')}</div>`;
+      return;
+    }
+    const slots = ensureFixtureSlots(f);
+    const total = fixtureTotalQty(f);
+    const limit = fixtureSlotLimit(f);
+    const free = Math.max(0, FIXTURE_CAPACITY - total);
+    const rows = slots
+      .map((s) => {
+        const p = PRODUCTS.find((x) => x.id === s.productId);
+        const price = this.state.prices[s.productId] ?? p?.marketPrice ?? 0;
+        const name = p?.name[this.state.lang] || s.productId;
+        const expired =
+          this.state.settings.enableExpiry && s.expiryDay && s.expiryDay <= this.state.day
+            ? ` <span class="mini-note" style="color:#ff8f7a;">⚠️</span>`
+            : '';
+        return `<div class="row-between shelf-row">
+          <span><strong>${p?.icon || '📦'} ${name}</strong> ×${s.qty} · $${Number(price).toFixed(2)}${expired}</span>
+          <button class="pill-btn" data-shelf-take="${s.productId}">${this.t('shelfTakeBack')}</button>
+        </div>`;
+      })
+      .join('');
+    body.innerHTML = `
+      <div class="mini-note">${total}/${FIXTURE_CAPACITY} · ${slots.length}/${limit} ${this.t('shelfKinds')} · ${this.t('shelfFree')}: ${free}</div>
+      ${rows || `<div class="mini-note">${this.t('shelfEmpty')}</div>`}
+      <div class="mini-note">${this.L('Новый вид товара занимает свободный ярус. Чтобы освободить ярус — заберите товар.', 'A new product takes a free tier. Take a product back to free its tier.')}</div>`;
   }
 
   renderPC() {
@@ -1425,7 +1553,9 @@ class Game {
   stockCount(productId) {
     let n = 0;
     for (const f of this.state.fixtures) {
-      if (f.productId === productId) n += f.qty || 0;
+      if (Array.isArray(f.slots)) {
+        for (const s of f.slots) if (s.productId === productId) n += s.qty || 0;
+      } else if (f.productId === productId) n += f.qty || 0;
       if (Array.isArray(f.boxes)) {
         for (const b of f.boxes) if (b.productId === productId) n += b.qty;
       }
@@ -1604,6 +1734,7 @@ class Game {
       productId: null,
       qty: 0,
       expiryDay: null,
+      slots: type === 'shelf' || type === 'fridge' ? [] : undefined,
       boxes: type === 'rack' ? [] : undefined
     });
     this.world.syncFixtures();
@@ -1947,11 +2078,16 @@ class Game {
     const day = this.state.day;
     const dead = (expiryDay) => expiryDay && expiryDay <= day;
     for (const f of this.state.fixtures) {
-      if ((f.type === 'shelf' || f.type === 'fridge') && f.qty > 0 && dead(f.expiryDay)) {
-        this.state.dailyStats.expiredCount += f.qty;
-        f.qty = 0;
-        f.productId = null;
-        f.expiryDay = null;
+      if (f.type === 'shelf' || f.type === 'fridge') {
+        const slots = ensureFixtureSlots(f);
+        f.slots = slots.filter((s) => {
+          if ((s.qty || 0) > 0 && dead(s.expiryDay)) {
+            this.state.dailyStats.expiredCount += s.qty;
+            return false;
+          }
+          return true;
+        });
+        syncFixtureLegacy(f);
       }
       if (f.type === 'rack' && Array.isArray(f.boxes)) {
         f.boxes = f.boxes.filter((b) => {
@@ -2066,7 +2202,12 @@ class Game {
     for (const f of this.state.fixtures) {
       const cat = FIXTURE_CATALOG.find((c) => c.type === f.type);
       worth += Math.round((cat?.cost || 0) * 100 * 0.5);
-      if (f.qty && f.productId) {
+      if (Array.isArray(f.slots)) {
+        for (const s of f.slots) {
+          const p = PRODUCTS.find((x) => x.id === s.productId);
+          worth += Math.round((p?.unitCost || 0) * 100) * (s.qty || 0);
+        }
+      } else if (f.qty && f.productId) {
         const p = PRODUCTS.find((x) => x.id === f.productId);
         worth += Math.round((p?.unitCost || 0) * 100) * f.qty;
       }
