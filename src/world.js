@@ -243,6 +243,36 @@ export class StoreWorld3D {
     return tex;
   }
 
+  makeShelfTag(title, price) {
+    const key = `shelf|${title}|${price}`;
+    let tex = this.labelTextureCache.get(key);
+    if (!tex) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f6f1e8';
+      ctx.fillRect(0, 0, 512, 96);
+      ctx.fillStyle = '#c45c26';
+      ctx.fillRect(0, 0, 14, 96);
+      ctx.fillStyle = '#2a241c';
+      ctx.font = '600 40px Outfit, system-ui, sans-serif';
+      ctx.textBaseline = 'middle';
+      const name = title.length > 18 ? `${title.slice(0, 17)}…` : title;
+      ctx.fillText(name, 28, 48);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#6a4a22';
+      ctx.fillText(price, 496, 48);
+      tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      this.labelTextureCache.set(key, tex);
+    }
+    return new THREE.Mesh(
+      new THREE.PlaneGeometry(0.72, 0.135),
+      new THREE.MeshBasicMaterial({ map: tex })
+    );
+  }
+
   makePcScreenTexture() {
     if (this._pcScreenTex) return this._pcScreenTex;
     const c = document.createElement('canvas');
@@ -697,39 +727,50 @@ export class StoreWorld3D {
       return mesh;
     };
     if (shape === 'bottle') {
-      add(this.sharedGeo('bottle', () => new THREE.CylinderGeometry(0.04, 0.045, 0.16, 10)), mat, 0, 0.08, 0);
-      add(this.sharedGeo('cap', () => new THREE.CylinderGeometry(0.02, 0.02, 0.025, 8)), cap, 0, 0.17, 0);
+      add(this.sharedGeo('bottle', () => new THREE.CylinderGeometry(0.05, 0.055, 0.2, 10)), mat, 0, 0.1, 0);
+      add(this.sharedGeo('cap', () => new THREE.CylinderGeometry(0.028, 0.028, 0.03, 8)), cap, 0, 0.215, 0);
     } else if (shape === 'carton') {
-      add(this.sharedGeo('carton', () => new THREE.BoxGeometry(0.09, 0.18, 0.09)), paper, 0, 0.09, 0);
-      add(this.sharedGeo('roof', () => new THREE.BoxGeometry(0.09, 0.035, 0.09)), mat, 0, 0.19, 0);
+      add(this.sharedGeo('carton', () => new THREE.BoxGeometry(0.11, 0.2, 0.1)), paper, 0, 0.1, 0);
+      add(this.sharedGeo('roof', () => new THREE.BoxGeometry(0.11, 0.04, 0.1)), mat, 0, 0.21, 0);
     } else if (shape === 'loaf') {
-      add(this.sharedGeo('loaf', () => new THREE.SphereGeometry(0.08, 10, 8)), mat, 0, 0.07, 0, 1.45, 0.7, 0.85);
+      add(this.sharedGeo('loaf', () => new THREE.BoxGeometry(0.22, 0.11, 0.1)), mat, 0, 0.055, 0);
+      add(this.sharedGeo('loafband', () => new THREE.BoxGeometry(0.222, 0.032, 0.102)), paper, 0, 0.086, 0.002);
     } else if (shape === 'bag') {
-      add(this.sharedGeo('bag', () => new THREE.BoxGeometry(0.12, 0.16, 0.06)), mat, 0, 0.08, 0);
-      add(this.sharedGeo('bagtop', () => new THREE.BoxGeometry(0.08, 0.03, 0.05)), paper, 0, 0.17, 0);
+      add(this.sharedGeo('bag', () => new THREE.BoxGeometry(0.14, 0.18, 0.07)), mat, 0, 0.09, 0);
+      add(this.sharedGeo('bagtop', () => new THREE.BoxGeometry(0.09, 0.03, 0.055)), paper, 0, 0.19, 0);
     } else if (shape === 'fruit') {
-      add(this.sharedGeo('fruit', () => new THREE.SphereGeometry(0.065, 10, 8)), mat, 0, 0.065, 0);
+      const fruit = this.sharedGeo('fruit', () => new THREE.SphereGeometry(0.048, 10, 8));
+      add(fruit, mat, 0, 0.048, 0);
+      add(fruit, mat, -0.045, 0.042, 0.02);
+      add(fruit, mat, 0.042, 0.04, -0.018);
     } else if (shape === 'cup') {
-      add(this.sharedGeo('cup', () => new THREE.CylinderGeometry(0.048, 0.04, 0.09, 10)), paper, 0, 0.045, 0);
-      add(this.sharedGeo('lid', () => new THREE.CylinderGeometry(0.05, 0.05, 0.015, 10)), mat, 0, 0.095, 0);
+      add(this.sharedGeo('cup', () => new THREE.CylinderGeometry(0.05, 0.042, 0.1, 10)), paper, 0, 0.05, 0);
+      add(this.sharedGeo('lid', () => new THREE.CylinderGeometry(0.052, 0.052, 0.016, 10)), mat, 0, 0.108, 0);
     } else if (shape === 'bar') {
-      add(this.sharedGeo('bar', () => new THREE.BoxGeometry(0.13, 0.035, 0.07)), mat, 0, 0.02, 0);
+      add(this.sharedGeo('bar', () => new THREE.BoxGeometry(0.14, 0.04, 0.08)), mat, 0, 0.02, 0);
     } else if (shape === 'eggs') {
-      add(this.sharedGeo('tray', () => new THREE.BoxGeometry(0.15, 0.035, 0.1)), paper, 0, 0.02, 0);
-      const egg = this.sharedGeo('egg', () => new THREE.SphereGeometry(0.022, 8, 6));
-      for (let i = 0; i < 5; i++) add(egg, mat, -0.05 + i * 0.025, 0.045, 0);
+      add(this.sharedGeo('tray', () => new THREE.BoxGeometry(0.16, 0.04, 0.11)), paper, 0, 0.02, 0);
+      const egg = this.sharedGeo('egg', () => new THREE.SphereGeometry(0.024, 8, 6));
+      for (let i = 0; i < 5; i++) add(egg, mat, -0.055 + i * 0.027, 0.05, 0);
     } else if (shape === 'wedge') {
-      add(this.sharedGeo('wedge', () => new THREE.CylinderGeometry(0.07, 0.07, 0.05, 3)), mat, 0, 0.03, 0);
+      add(this.sharedGeo('wedge', () => new THREE.CylinderGeometry(0.075, 0.075, 0.055, 3)), mat, 0, 0.03, 0);
     } else if (shape === 'roll') {
-      const roll = add(this.sharedGeo('roll', () => new THREE.CylinderGeometry(0.05, 0.05, 0.1, 12)), paper, 0, 0.05, 0);
+      const roll = add(this.sharedGeo('roll', () => new THREE.CylinderGeometry(0.055, 0.055, 0.12, 12)), paper, 0, 0.055, 0);
       roll.rotation.z = Math.PI / 2;
     } else if (shape === 'can') {
-      add(this.sharedGeo('can', () => new THREE.CylinderGeometry(0.04, 0.04, 0.13, 12)), mat, 0, 0.065, 0);
+      add(this.sharedGeo('can', () => new THREE.CylinderGeometry(0.048, 0.048, 0.14, 12)), mat, 0, 0.07, 0);
+      add(this.sharedGeo('canrim', () => new THREE.CylinderGeometry(0.05, 0.05, 0.012, 12)), paper, 0, 0.14, 0);
     } else {
-      add(this.sharedGeo('pack', () => new THREE.BoxGeometry(0.11, 0.14, 0.07)), mat, 0, 0.07, 0);
-      add(this.sharedGeo('stripe', () => new THREE.BoxGeometry(0.112, 0.03, 0.072)), paper, 0, 0.1, 0);
+      add(this.sharedGeo('pack', () => new THREE.BoxGeometry(0.12, 0.16, 0.075)), mat, 0, 0.08, 0);
+      add(this.sharedGeo('stripe', () => new THREE.BoxGeometry(0.122, 0.032, 0.078)), paper, 0, 0.12, 0);
     }
     return g;
+  }
+
+  pieceBottom(shape) {
+    if (shape === 'bar' || shape === 'eggs') return 0.0;
+    if (shape === 'wedge') return 0.002;
+    return 0;
   }
 
   buildFixtureMesh(fix) {
@@ -760,8 +801,8 @@ export class StoreWorld3D {
         const plank = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.07, 0.7), plankMat);
         plank.position.set(0, 0.28 + tier * 0.42, 0);
         if (isBroken && tier === 2) plank.rotation.z = -0.12;
-        const lip = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.03, 0.02), frameMat);
-        lip.position.set(0, 0.32 + tier * 0.42, 0.35);
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.05, 0.03), frameMat);
+        lip.position.set(0, 0.30 + tier * 0.42, 0.355);
         g.add(plank, lip);
       }
     } else if (fix.type === 'fridge') {
@@ -771,9 +812,9 @@ export class StoreWorld3D {
       const glassFront = new THREE.Mesh(
         new THREE.BoxGeometry(1.7, 1.7, 0.03),
         new THREE.MeshLambertMaterial({
-          color: isBroken ? 0x8a8a82 : 0xe7ebe8,
+          color: isBroken ? 0x6e787c : 0x9eb8c4,
           transparent: true,
-          opacity: isBroken ? 0.22 : 0.16
+          opacity: isBroken ? 0.45 : 0.34
         })
       );
       glassFront.position.set(0, 1.08, 0.44);
@@ -885,13 +926,27 @@ export class StoreWorld3D {
     if ((fix.type === 'shelf' || fix.type === 'fridge') && fix.productId && fix.qty > 0 && !isBroken) {
       const prod = PRODUCTS.find((p) => p.id === fix.productId);
       if (prod) {
-        const maxShown = Math.min(18, fix.qty);
+        const per = 5;
+        const tiers = fix.type === 'fridge' ? [1, 0, 2] : [2, 1, 3, 0];
+        const maxShown = Math.min(per * tiers.length, fix.qty);
+        const spacing = 0.3;
         for (let i = 0; i < maxShown; i++) {
-          const tier = Math.floor(i / 6);
-          const col = i % 6;
+          const row = Math.floor(i / per);
+          const col = i % per;
+          const inRow = Math.min(per, maxShown - row * per);
+          const tier = tiers[row];
           const item = this.makeProductPiece(prod);
-          item.position.set(-0.62 + col * 0.25, 0.34 + tier * 0.42, 0.04);
+          const top = fix.type === 'fridge' ? 0.565 + tier * 0.52 : 0.315 + tier * 0.42;
+          const x = -((inRow - 1) * spacing) / 2 + col * spacing;
+          item.position.set(x, top - this.pieceBottom(prod.shape) + 0.004, fix.type === 'fridge' ? 0.06 : 0.08);
           g.add(item);
+        }
+        if (fix.type === 'shelf' && maxShown > 0) {
+          const price = this.state.prices?.[prod.id] ?? prod.marketPrice;
+          const title = prod.name?.[this.state.lang] || prod.name?.ru || '';
+          const tag = this.makeShelfTag(title, `$${Number(price).toFixed(2)}`);
+          tag.position.set(0, 0.30 + tiers[0] * 0.42, 0.378);
+          g.add(tag);
         }
       }
     }
@@ -903,7 +958,8 @@ export class StoreWorld3D {
           new THREE.BoxGeometry(0.48, 0.36, 0.48),
           new THREE.MeshLambertMaterial({ color: 0xc89d66 })
         );
-        boxM.position.set(-0.55 + (idx % 3) * 0.55, 0.35 + Math.floor(idx / 3) * 0.65, 0.08);
+        const tier = Math.floor(idx / 3);
+        boxM.position.set(-0.5 + (idx % 3) * 0.5, 0.54 + tier * 0.56, 0);
         g.add(boxM);
       });
     }
