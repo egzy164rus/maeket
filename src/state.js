@@ -164,7 +164,8 @@ export function loadGameState() {
       ...parsed,
       settings: { ...base.settings, ...(parsed.settings || {}) },
       dailyStats: { ...base.dailyStats, ...(parsed.dailyStats || {}) },
-      lifetime: { ...base.lifetime, ...(parsed.lifetime || {}) }
+      lifetime: { ...base.lifetime, ...(parsed.lifetime || {}) },
+      prices: { ...base.prices, ...(parsed.prices || {}) }
     };
   } catch (_) {
     return null;

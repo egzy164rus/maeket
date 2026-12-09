@@ -298,7 +298,7 @@ class Game {
       this.hold.elapsed += dt;
       const p = Math.min(1, this.hold.elapsed / this.hold.duration);
       const fill = document.querySelector('#context-actions .hold-fill');
-      if (fill) fill.style.width = `${p * 100}%`;
+      if (fill) fill.style.setProperty('--p', String(p));
       if (p >= 1 && !this.hold.completed) {
         this.hold.completed = true;
         const action = this.hold;
@@ -537,11 +537,28 @@ class Game {
     this.ctxSig = sig;
     const aim = actions[0];
     this.world.setTarget(aim?.x ?? 0, aim?.z ?? 0, Number.isFinite(aim?.x) && !this.cashier.isOpen);
+    const icon = (type) => {
+      const paths = {
+        clean: '<path d="M5 19l6-6"/><path d="M14 5l5 5-8 8H6v-5z"/>',
+        repair: '<path d="M14.5 6.5a3 3 0 0 0-4 4L4 17l3 3 6.5-6.5a3 3 0 0 0 4-4l-2.2 2.2-1.8-1.8z"/>',
+        repairMess: '<path d="M14.5 6.5a3 3 0 0 0-4 4L4 17l3 3 6.5-6.5a3 3 0 0 0 4-4l-2.2 2.2-1.8-1.8z"/>',
+        pickup: '<path d="M8 11V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V8a1.5 1.5 0 0 1 3 0v5c0 3-2 5.5-5 5.5S6 16 6 13V10a1.5 1.5 0 0 1 3 0"/>',
+        rackTake: '<path d="M8 11V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V8a1.5 1.5 0 0 1 3 0v5c0 3-2 5.5-5 5.5S6 16 6 13V10a1.5 1.5 0 0 1 3 0"/>',
+        stock: '<path d="M4 8l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>',
+        rackStore: '<path d="M4 8l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4"/>',
+        drop: '<path d="M12 4v12"/><path d="M7 11l5 5 5-5"/>',
+        discard: '<path d="M5 8h14"/><path d="M9 8V5h6v3"/><path d="M7 8l1 12h8l1-12"/>',
+        cashier: '<path d="M6 4h12v16l-3-1.6L12 20l-3-1.6L6 20z"/><path d="M9 9h6M9 13h6"/>',
+        pc: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M9 20h6M12 16v4"/>'
+      };
+      return `<svg viewBox="0 0 24 24">${paths[type] || paths.pickup}</svg>`;
+    };
     $('context-actions').innerHTML = actions
+      .slice(0, 2)
       .map(
-        (a, i) => `<button class="ctx-btn ${a.cls || ''}" data-idx="${i}">
+        (a, i) => `<button class="ctx-btn ${a.cls || ''}" data-idx="${i}" title="${a.label.replace(/"/g, '')}" aria-label="${a.label.replace(/"/g, '')}">
           ${a.hold ? '<div class="hold-fill"></div>' : ''}
-          <span>${a.label}</span>
+          ${icon(a.type)}
         </button>`
       )
       .join('');
@@ -560,7 +577,7 @@ class Game {
   cancelHold() {
     this.hold = null;
     const fill = document.querySelector('#context-actions .hold-fill');
-    if (fill) fill.style.width = '0%';
+    if (fill) fill.style.setProperty('--p', '0');
   }
 
   actionCost(action) {
@@ -843,8 +860,7 @@ class Game {
       const g = this.world.screenToGrid(e.clientX, e.clientY);
       if (!g) return;
       const f = this.state.fixtures.find((x) => x.id === this.layoutDragging.id);
-      if (!f || (f.gx === g.gx && f.gz === g.gz)) return;
-      if (!this.cellFree(g.gx, g.gz, f.id)) return;
+      if (!f) return;
       f.gx = g.gx;
       f.gz = g.gz;
       this.world.syncFixtures();

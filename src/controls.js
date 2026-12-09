@@ -30,15 +30,29 @@ export class TouchControls {
   }
 
   _bind() {
-    this.joystick.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      this.joyPointer = e.pointerId;
-      try {
-        this.joystick.setPointerCapture(e.pointerId);
-      } catch (_) {}
-      this._track(e, 'joy');
-      this._updateJoy(e);
-    });
+    this.touchField = document.getElementById('touch-field');
+    if (this.touchField) {
+      this.touchField.addEventListener('pointerdown', (e) => {
+        if (this.layoutMode) return;
+        e.preventDefault();
+        try {
+          this.touchField.setPointerCapture(e.pointerId);
+        } catch (_) {}
+        if (this.joyPointer == null) {
+          this.joyPointer = e.pointerId;
+          this._track(e, 'joy');
+          this._placeJoy(e.clientX, e.clientY);
+          this._updateJoy(e);
+        } else {
+          this._track(e, 'world');
+          if (this.lookPointer == null) {
+            this.lookPointer = e.pointerId;
+            this.lookLastX = e.clientX;
+            this.lookLastY = e.clientY;
+          }
+        }
+      });
+    }
 
     const beginLook = (e) => {
       this._track(e, 'world');
@@ -75,6 +89,7 @@ export class TouchControls {
         this.joyVec.x = 0;
         this.joyVec.y = 0;
         this.knob.style.transform = 'translate(0px, 0px)';
+        this.joystick.classList.remove('active');
       }
       if (e.pointerId === this.lookPointer) this.lookPointer = null;
       this.pointers.delete(e.pointerId);
@@ -99,6 +114,7 @@ export class TouchControls {
       this.joyVec.x = 0;
       this.joyVec.y = 0;
       this.knob.style.transform = 'translate(0px, 0px)';
+      this.joystick.classList.remove('active');
     });
 
     this.canvas.addEventListener(
@@ -115,6 +131,13 @@ export class TouchControls {
 
   _track(e, zone) {
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, zone });
+  }
+
+  _placeJoy(x, y) {
+    const size = 108;
+    this.joystick.classList.add('active');
+    this.joystick.style.left = `${x - size / 2}px`;
+    this.joystick.style.top = `${y - size / 2}px`;
   }
 
   _updateJoy(e) {

@@ -70,8 +70,8 @@ export const I18N = {
     demandNone: 'Никто не купит ❌',
     margin: 'Маржа',
     // Layout mode
-    layoutModeTitle: 'Режим планировки (Сетка 1×1м)',
-    layoutHint: 'Перетаскивайте мебель по сетке • Поворот 2 пальцами / кнопкой • Щипок для зума',
+    layoutModeTitle: 'Планировка',
+    layoutHint: 'Тащите любой объект в любое место • Поворот • Щипок для зума',
     btnRotate: 'Повернуть 90°',
     btnStoreItem: 'Убрать на склад',
     buyFurnitureHint: 'Новое оборудование покупается во вкладке «Оборудование» на ПК',
@@ -231,8 +231,8 @@ export const I18N = {
     demandLow: 'Overpriced ⚠️',
     demandNone: 'Too Expensive ❌',
     margin: 'Margin',
-    layoutModeTitle: 'Floor Layout Mode (1×1m Grid)',
-    layoutHint: 'Drag fixtures on grid • 2-finger twist or button to Rotate • Pinch to Zoom',
+    layoutModeTitle: 'Layout',
+    layoutHint: 'Drag any object anywhere • Rotate • Pinch to zoom',
     btnRotate: 'Rotate 90°',
     btnStoreItem: 'Pack Fixture',
     buyFurnitureHint: 'Buy additional shelves, fridges & registers in PC → Fixtures',
@@ -337,7 +337,8 @@ export const PRODUCTS = [
     marketPrice: 2.50,
     boxQty: 12,
     shelfLifeDays: 3,
-    color: 0xd99b52
+    color: 0xd99b52,
+    shape: 'loaf'
   },
   {
     id: 'flour',
@@ -350,7 +351,8 @@ export const PRODUCTS = [
     marketPrice: 3.20,
     boxQty: 10,
     shelfLifeDays: 10,
-    color: 0xf1e8d2
+    color: 0xf1e8d2,
+    shape: 'bag'
   },
   {
     id: 'pasta',
@@ -363,7 +365,8 @@ export const PRODUCTS = [
     marketPrice: 2.90,
     boxQty: 12,
     shelfLifeDays: 14,
-    color: 0x2a5caa
+    color: 0x2a5caa,
+    shape: 'pack'
   },
   {
     id: 'cereal',
@@ -376,7 +379,8 @@ export const PRODUCTS = [
     marketPrice: 4.80,
     boxQty: 8,
     shelfLifeDays: 12,
-    color: 0xe6a822
+    color: 0xe6a822,
+    shape: 'pack'
   },
   {
     id: 'milk',
@@ -389,7 +393,8 @@ export const PRODUCTS = [
     marketPrice: 2.80,
     boxQty: 12,
     shelfLifeDays: 2,
-    color: 0x85c7f2
+    color: 0x85c7f2,
+    shape: 'carton'
   },
   {
     id: 'cola',
@@ -402,7 +407,8 @@ export const PRODUCTS = [
     marketPrice: 3.50,
     boxQty: 10,
     shelfLifeDays: 8,
-    color: 0xd62828
+    color: 0xd62828,
+    shape: 'bottle'
   },
   // License 1: Fresh & Dairy Deluxe
   {
@@ -416,7 +422,8 @@ export const PRODUCTS = [
     marketPrice: 6.40,
     boxQty: 10,
     shelfLifeDays: 3,
-    color: 0xf4c430
+    color: 0xf4c430,
+    shape: 'wedge'
   },
   {
     id: 'eggs',
@@ -429,7 +436,8 @@ export const PRODUCTS = [
     marketPrice: 4.20,
     boxQty: 10,
     shelfLifeDays: 4,
-    color: 0xe2c799
+    color: 0xe2c799,
+    shape: 'eggs'
   },
   {
     id: 'juice',
@@ -442,7 +450,8 @@ export const PRODUCTS = [
     marketPrice: 4.00,
     boxQty: 10,
     shelfLifeDays: 5,
-    color: 0xff8c1a
+    color: 0xff8c1a,
+    shape: 'carton'
   },
   // License 2: Household & Coffee
   {
@@ -456,7 +465,8 @@ export const PRODUCTS = [
     marketPrice: 9.90,
     boxQty: 8,
     shelfLifeDays: 20,
-    color: 0x4b2e1e
+    color: 0x4b2e1e,
+    shape: 'bag'
   },
   {
     id: 'detergent',
@@ -469,7 +479,8 @@ export const PRODUCTS = [
     marketPrice: 11.50,
     boxQty: 6,
     shelfLifeDays: 99,
-    color: 0x2ec4b6
+    color: 0x2ec4b6,
+    shape: 'bottle'
   },
   {
     id: 'bleach',
@@ -482,7 +493,8 @@ export const PRODUCTS = [
     marketPrice: 5.60,
     boxQty: 8,
     shelfLifeDays: 99,
-    color: 0x90e0ef
+    color: 0x90e0ef,
+    shape: 'bottle'
   },
   // License 3: Electronics & Premium
   {
@@ -496,7 +508,8 @@ export const PRODUCTS = [
     marketPrice: 8.20,
     boxQty: 10,
     shelfLifeDays: 99,
-    color: 0x118ab2
+    color: 0x118ab2,
+    shape: 'pack'
   },
   {
     id: 'headphones',
@@ -509,8 +522,149 @@ export const PRODUCTS = [
     marketPrice: 24.90,
     boxQty: 6,
     shelfLifeDays: 99,
-    color: 0x2b2d42
-  }
+    color: 0x2b2d42,
+    shape: 'pack'
+  },
+  {
+    id: 'water',
+    icon: '💧',
+    name: { ru: 'Вода 0.5л', en: 'Still Water 0.5L' },
+    category: 'drinks',
+    storage: 'fridge',
+    license: 'basic',
+    unitCost: 0.40,
+    marketPrice: 1.20,
+    boxQty: 12,
+    shelfLifeDays: 30,
+    color: 0x7ec8e3,
+    shape: 'bottle'
+  },
+  {
+    id: 'chips',
+    icon: '🍟',
+    name: { ru: 'Чипсы', en: 'Potato Chips' },
+    category: 'grocery',
+    storage: 'shelf',
+    license: 'basic',
+    unitCost: 0.90,
+    marketPrice: 2.10,
+    boxQty: 12,
+    shelfLifeDays: 8,
+    color: 0xe2b13c,
+    shape: 'bag'
+  },
+  {
+    id: 'chocolate',
+    icon: '🍫',
+    name: { ru: 'Молочный шоколад', en: 'Milk Chocolate' },
+    category: 'grocery',
+    storage: 'shelf',
+    license: 'basic',
+    unitCost: 0.80,
+    marketPrice: 1.90,
+    boxQty: 16,
+    shelfLifeDays: 12,
+    color: 0x6b3a2a,
+    shape: 'bar'
+  },
+  {
+    id: 'apples',
+    icon: '🍎',
+    name: { ru: 'Яблоки', en: 'Apples' },
+    category: 'grocery',
+    storage: 'shelf',
+    license: 'basic',
+    unitCost: 1.10,
+    marketPrice: 2.40,
+    boxQty: 10,
+    shelfLifeDays: 4,
+    color: 0xc73e3a,
+    shape: 'fruit'
+  },
+  {
+    id: 'tomatoes',
+    icon: '🍅',
+    name: { ru: 'Помидоры', en: 'Tomatoes' },
+    category: 'grocery',
+    storage: 'shelf',
+    license: 'basic',
+    unitCost: 1.20,
+    marketPrice: 2.60,
+    boxQty: 10,
+    shelfLifeDays: 3,
+    color: 0xd6453d,
+    shape: 'fruit'
+  },
+  {
+    id: 'rice',
+    icon: '🍚',
+    name: { ru: 'Рис 1кг', en: 'Rice 1kg' },
+    category: 'grocery',
+    storage: 'shelf',
+    license: 'basic',
+    unitCost: 1.10,
+    marketPrice: 2.30,
+    boxQty: 8,
+    shelfLifeDays: 30,
+    color: 0xf3efe4,
+    shape: 'bag'
+  },
+  {
+    id: 'oil',
+    icon: '🫒',
+    name: { ru: 'Подсолнечное масло 1л', en: 'Cooking Oil 1L' },
+    category: 'grocery',
+    storage: 'shelf',
+    license: 'basic',
+    unitCost: 2.20,
+    marketPrice: 4.40,
+    boxQty: 8,
+    shelfLifeDays: 30,
+    color: 0xd4a017,
+    shape: 'bottle'
+  },
+  {
+    id: 'yogurt',
+    icon: '🥛',
+    name: { ru: 'Йогурт', en: 'Yogurt' },
+    category: 'dairy',
+    storage: 'fridge',
+    license: 'basic',
+    unitCost: 0.70,
+    marketPrice: 1.60,
+    boxQty: 12,
+    shelfLifeDays: 2,
+    color: 0xf4c7d4,
+    shape: 'cup'
+  },
+  {
+    id: 'butter',
+    icon: '🧈',
+    name: { ru: 'Сливочное масло', en: 'Butter' },
+    category: 'dairy',
+    storage: 'fridge',
+    license: 'basic',
+    unitCost: 1.70,
+    marketPrice: 3.40,
+    boxQty: 10,
+    shelfLifeDays: 4,
+    color: 0xf2d48a,
+    shape: 'bar'
+  },
+  {
+    id: 'candy',
+    icon: '🍬',
+    name: { ru: 'Конфеты', en: 'Candy Mix' },
+    category: 'grocery',
+    storage: 'shelf',
+    license: 'basic',
+    unitCost: 0.60,
+    marketPrice: 1.50,
+    boxQty: 16,
+    shelfLifeDays: 14,
+    color: 0xe85d75,
+    shape: 'bag'
+  },
 ];
 
 export const FIXTURE_CATALOG = [
